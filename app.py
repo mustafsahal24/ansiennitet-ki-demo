@@ -10,7 +10,7 @@ from ansiennitet.pipeline import behandle, les_fodselsdatoer
 
 ATTESTER = Path(__file__).parent / "data" / "testattester"
 TESTFILER = "Bruk testattestene til personen"
-EGNE_FILER = "Last opp egne PDF-er"
+EGNE_FILER = "Last opp egne filer"
 GODKJENN = "Godkjenn forslaget"
 BE_OM_MER = "Be om mer dokumentasjon"
 AVVIS = "Avvis forslaget"
@@ -20,9 +20,12 @@ def velg_filer(person: str) -> list[tuple[str, object]]:
     """Lar saksbehandleren velge testattester eller laste opp egne PDF-er."""
     if st.radio("Velg dokumenter", [TESTFILER, EGNE_FILER]) == TESTFILER:
         fornavn = person.split()[0].lower()
-        return [(sti.name, sti) for sti in sorted(ATTESTER.glob(f"{fornavn}_*.pdf"))]
+        stier = sorted(ATTESTER.glob(f"{fornavn}_*"))
+        return [(sti.name, sti) for sti in stier if sti.suffix in (".pdf", ".jpg")]
     opplastet = st.file_uploader(
-        "Last opp PDF-er", type="pdf", accept_multiple_files=True
+        "Last opp PDF-er eller bilder",
+        type=["pdf", "jpg", "png"],
+        accept_multiple_files=True,
     )
     return [(fil.name, fil) for fil in opplastet]
 
@@ -143,7 +146,7 @@ def main() -> None:
 
     filer = velg_filer(person)
     if not filer:
-        st.info("Last opp minst én PDF for å få et forslag.")
+        st.info("Last opp minst én fil for å få et forslag.")
         return
     grunnlag = behandle(person, fodselsdato, filer)
     filnavn = [navn for navn, _ in filer]

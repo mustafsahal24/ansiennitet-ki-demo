@@ -13,6 +13,20 @@
     "sluttdato": "2021-06-30",
     "stillingsprosent": 60
   },
+  "kari_03.pdf": {
+    "navn": "Kari Nordmann",
+    "arbeidsgiver": "Lindetun sykehjem",
+    "startdato": "2021-08-01",
+    "sluttdato": "2024-12-31",
+    "stillingsprosent": 80
+  },
+  "kari_04.jpg": {
+    "navn": "Kari Nordmann",
+    "arbeidsgiver": "Jordbærgården Bøe",
+    "startdato": "2010-06-21",
+    "sluttdato": "2010-08-13",
+    "stillingsprosent": 100
+  },
   "kari_05.pdf": {
     "navn": "Kari Nordmann",
     "arbeidsgiver": "Nærbutikken Lia AS",
@@ -41,6 +55,13 @@
     "sluttdato": "2018-05-31",
     "stillingsprosent": 100
   },
+  "ola_09.pdf": {
+    "navn": "Ola Nordmann",
+    "arbeidsgiver": "Kiosken på hjørnet",
+    "startdato": "2017-01-01",
+    "sluttdato": "2017-12-31",
+    "stillingsprosent": null
+  },
   "ola_10.pdf": {
     "navn": "Ola Nordmann",
     "arbeidsgiver": "Forsvaret",
@@ -68,6 +89,13 @@
     "startdato": "2023-09-01",
     "sluttdato": "2024-08-31",
     "stillingsprosent": 100
+  },
+  "sara_14.pdf": {
+    "navn": "Sara Testesen",
+    "arbeidsgiver": "Butikken Midtbyen",
+    "startdato": "2025-11-01",
+    "sluttdato": "2026-10-31",
+    "stillingsprosent": 50
   },
   "sara_15.pdf": {
     "navn": "Sara Testesen",

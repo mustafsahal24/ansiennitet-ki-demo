@@ -1,17 +1,24 @@
-"""Genererer fiktive testattester (PDF) + fasit.json og hr_fiktiv.json.
+"""Genererer fiktive testattester (PDF og JPG) + fasit.json og hr_fiktiv.json.
 
-Én liste (DOKUMENTER) driver alt: PDF-ene, fasiten og HR-dataene.
+Én liste (DOKUMENTER) driver alt: attestene, fasiten og HR-dataene.
 Kun fiktive personer og arbeidsgivere.
 """
 
 import json
+import random
+from io import BytesIO
 from pathlib import Path
 
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 UT_MAPPE = Path("data/testattester")
 UT_MAPPE.mkdir(parents=True, exist_ok=True)
+
+SKALA = 150 / 72  # piksler per punkt ved 150 dpi
+TILFELDIG_FRO = 42
 
 HR_FIKTIV = {
     "Kari Nordmann": "1994-03-12",
@@ -57,6 +64,48 @@ DOKUMENTER = [
         "fasit": {
             "navn": "Kari Nordmann", "arbeidsgiver": "Nærbutikken Lia AS",
             "startdato": "2019-09-01", "sluttdato": "2021-06-30", "stillingsprosent": 60,
+        },
+    },
+    {
+        "fil": "kari_03.pdf",
+        "effekt": "rett",
+        "linjer": [
+            "Navn: Kari Nordmann",
+            "Arbeidsgiver: Lindetun sykehjem",
+            "Stilling: helsefagarbeider",
+            "Stillingsprosent: 80 %",
+            "Ansatt fra: 01.08.2021",
+            "Ansatt til: 31.12.2024",
+        ],
+        "fritekst": "Kari har vist god faglig kompetanse og omsorg for beboerne.",
+        "adresse": "Lindetunveien 5, 3015 Drammen",
+        "sted_dato": "Drammen, 06.01.2025",
+        "signatur": True,
+        "signatar": ("Anne Moen", "avdelingsleder"),
+        "fasit": {
+            "navn": "Kari Nordmann", "arbeidsgiver": "Lindetun sykehjem",
+            "startdato": "2021-08-01", "sluttdato": "2024-12-31", "stillingsprosent": 80,
+        },
+    },
+    {
+        "fil": "kari_04.jpg",
+        "effekt": "mobilfoto",
+        "linjer": [
+            "Navn: Kari Nordmann",
+            "Arbeidsgiver: Jordbærgården Bøe",
+            "Stilling: sesongarbeider",
+            "Stillingsprosent: 100 %",
+            "Ansatt fra: 21.06.2010",
+            "Ansatt til: 13.08.2010",
+        ],
+        "fritekst": "Kari har plukket og sortert jordbær gjennom sommersesongen.",
+        "adresse": "Bøeveien 40, 3410 Sylling",
+        "sted_dato": "Sylling, 16.08.2010",
+        "signatur": True,
+        "signatar": ("Arne Bøe", "gårdbruker"),
+        "fasit": {
+            "navn": "Kari Nordmann", "arbeidsgiver": "Jordbærgården Bøe",
+            "startdato": "2010-06-21", "sluttdato": "2010-08-13", "stillingsprosent": 100,
         },
     },
     {
@@ -132,6 +181,27 @@ DOKUMENTER = [
         "fasit": {
             "navn": "Ola Nordmann", "arbeidsgiver": "Furuly sykehjem",
             "startdato": "2016-06-01", "sluttdato": "2018-05-31", "stillingsprosent": 100,
+        },
+    },
+    {
+        "fil": "ola_09.pdf",
+        "effekt": "stoy",
+        "linjer": [
+            "Navn: Ola Nordmann",
+            "Arbeidsgiver: Kiosken på hjørnet",
+            "Stilling: ekstrahjelp",
+            "Antall timer: 640",
+            "Ansatt fra: 01.01.2017",
+            "Ansatt til: 31.12.2017",
+        ],
+        "fritekst": "Ola har hjulpet til med salg og vareopptelling ved behov.",
+        "adresse": "Hjørnegata 2, 7010 Trondheim",
+        "sted_dato": "Trondheim, 05.01.2018",
+        "signatur": True,
+        "signatar": ("Lise Holm", "daglig leder"),
+        "fasit": {
+            "navn": "Ola Nordmann", "arbeidsgiver": "Kiosken på hjørnet",
+            "startdato": "2017-01-01", "sluttdato": "2017-12-31", "stillingsprosent": None,
         },
     },
     {
@@ -214,6 +284,27 @@ DOKUMENTER = [
         },
     },
     {
+        "fil": "sara_14.pdf",
+        "effekt": "uskarp",
+        "linjer": [
+            "Navn: Sara Testesen",
+            "Arbeidsgiver: Butikken Midtbyen",
+            "Stilling: butikkmedarbeider",
+            "Stillingsprosent: 50 %",
+            "Ansatt fra: 01.11.2025",
+            "Ansatt til: 31.10.2026",
+        ],
+        "fritekst": "Sara har jobbet med kasse, varepåfylling og kundeservice.",
+        "adresse": "Torggata 15, 2317 Hamar",
+        "sted_dato": "Hamar, 05.11.2026",
+        "signatur": True,
+        "signatar": ("Jonas Lien", "butikksjef"),
+        "fasit": {
+            "navn": "Sara Testesen", "arbeidsgiver": "Butikken Midtbyen",
+            "startdato": "2025-11-01", "sluttdato": "2026-10-31", "stillingsprosent": 50,
+        },
+    },
+    {
         "fil": "sara_15.pdf",
         "linjer": [
             "Navn: Sara Testesen",
@@ -265,7 +356,7 @@ def bryt_tekst(tekst: str, maks_tegn: int) -> list[str]:
 
 def lag_pdf(dok: dict) -> None:
     sti = UT_MAPPE / dok["fil"]
-    c = canvas.Canvas(str(sti), pagesize=A4)
+    c = canvas.Canvas(str(sti), pagesize=A4, invariant=1)
     bredde, hoyde = A4
 
     tegn_vannmerke(c, bredde, hoyde)
@@ -319,9 +410,119 @@ def lag_pdf(dok: dict) -> None:
     c.save()
 
 
+def skriv(
+    tegning: ImageDraw.ImageDraw,
+    x: float,
+    y: float,
+    tekst: str,
+    storrelse: int,
+    anker: str = "ls",
+    farge: str | tuple[int, int, int] = "black",
+) -> None:
+    """Skriver tekst i et bilde. Mål er i punkter fra øverste venstre hjørne."""
+    font = ImageFont.truetype("arial.ttf", round(storrelse * SKALA))
+    punkt = (x * SKALA, y * SKALA)
+    tegning.text(punkt, tekst, font=font, fill=farge, anchor=anker)
+
+
+def tegn_bildeside(dok: dict) -> Image.Image:
+    """Samme oppsett som lag_pdf, men tegnet som bilde uten søkbar tekst."""
+    bredde, hoyde = A4
+    side = Image.new("RGB", (round(bredde * SKALA), round(hoyde * SKALA)), "white")
+    vannmerke = "FIKTIV - KUN FOR TEST"
+    graa = (217, 217, 217)
+    skriv(ImageDraw.Draw(side), bredde / 2, hoyde / 2, vannmerke, 40, "ms", graa)
+    side = side.rotate(45, fillcolor="white")
+    tegning = ImageDraw.Draw(side)
+
+    y = 50
+    skriv(tegning, 60, y, dok["fasit"]["arbeidsgiver"], 13)
+    y += 14
+    skriv(tegning, 60, y, dok["adresse"], 9)
+    y += 34
+
+    skriv(tegning, bredde / 2, y, dok.get("overskrift", "ATTEST"), 15, "ms")
+    y += 30
+
+    for linje in dok["linjer"]:
+        skriv(tegning, 60, y, linje, 11)
+        y += 18
+
+    y += 12
+    for tekstlinje in bryt_tekst(dok["fritekst"], 85):
+        skriv(tegning, 60, y, tekstlinje, 10)
+        y += 14
+
+    y += 24
+    skriv(tegning, 60, y, dok["sted_dato"], 10)
+
+    if dok["signatur"]:
+        y += 30
+        tegning.line([(60 * SKALA, y * SKALA), (220 * SKALA, y * SKALA)], "black", 2)
+        y += 14
+        skriv(tegning, 60, y, "Signatur", 10)
+        skriv(tegning, 140, y - 14, "[STEMPEL]", 9)
+        navn, tittel = dok["signatar"]
+        y += 16
+        skriv(tegning, 60, y, navn, 10)
+        y += 13
+        skriv(tegning, 60, y, tittel, 10)
+
+    return side
+
+
+def ta_mobilfoto(side: Image.Image) -> Image.Image:
+    """Legger på skygge fra den ene siden og vrir arket litt på et bord."""
+    skygge = Image.linear_gradient("L").rotate(90).resize(side.size)
+    side.paste((0, 0, 0), mask=skygge.point(lambda verdi: verdi // 3))
+    vinkel = random.Random(TILFELDIG_FRO).uniform(3, 5)
+    return side.rotate(vinkel, expand=True, fillcolor=(95, 75, 55))
+
+
+def legg_til_stoy(side: Image.Image) -> Image.Image:
+    """Strør grå prikker utover siden, som fra en skitten skanner."""
+    tilfeldig = random.Random(TILFELDIG_FRO)
+    tegning = ImageDraw.Draw(side)
+    for _ in range(6000):
+        x, y = tilfeldig.randrange(side.width), tilfeldig.randrange(side.height)
+        graa = tilfeldig.randrange(60, 180)
+        tegning.ellipse((x, y, x + 2, y + 2), fill=(graa, graa, graa))
+    return side
+
+
+def gjor_uskarp(side: Image.Image) -> Image.Image:
+    """Halverer oppløsningen og gjør bildet uskarpt."""
+    return side.reduce(2).filter(ImageFilter.GaussianBlur(0.8))
+
+
+EFFEKTER = {
+    "rett": Image.Image.copy,
+    "mobilfoto": ta_mobilfoto,
+    "stoy": legg_til_stoy,
+    "uskarp": gjor_uskarp,
+}
+
+
+def lag_bildedokument(dok: dict) -> None:
+    """Lagrer attesten som JPG, eller som en PDF som bare inneholder bildet."""
+    sti = UT_MAPPE / dok["fil"]
+    side = EFFEKTER[dok["effekt"]](tegn_bildeside(dok))
+    if sti.suffix == ".jpg":
+        side.save(sti, quality=85)
+        return
+    jpg = BytesIO()
+    side.save(jpg, "JPEG", quality=85)
+    c = canvas.Canvas(str(sti), pagesize=A4, invariant=1)
+    c.drawImage(ImageReader(jpg), 0, 0, *A4)
+    c.save()
+
+
 def main() -> None:
     for dok in DOKUMENTER:
-        lag_pdf(dok)
+        if "effekt" in dok:
+            lag_bildedokument(dok)
+        else:
+            lag_pdf(dok)
 
     data_mappe = UT_MAPPE.parent
     fasit = {dok["fil"]: dok["fasit"] for dok in DOKUMENTER}

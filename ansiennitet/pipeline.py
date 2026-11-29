@@ -10,6 +10,7 @@ from ansiennitet.regler import finn_overlapp, lag_periode, regn_maaneder, sjekk_
 from ansiennitet.uthenting import hent_felt_regelbasert
 
 HR_FIL = Path(__file__).parent.parent / "data" / "hr_fiktiv.json"
+BILDEFORMATER = (".jpg", ".jpeg", ".png")
 
 
 def les_fodselsdatoer() -> dict[str, date]:
@@ -27,7 +28,8 @@ def behandle(
     """Lager beslutningsgrunnlaget av (filnavn, filsti eller filobjekt)-par."""
     perioder, flagg, dokumenter = [], [], {}
     for filnavn, kilde in filer:
-        tekst = les_tekst(kilde)
+        er_bilde = filnavn.lower().endswith(BILDEFORMATER)
+        tekst = "" if er_bilde else les_tekst(kilde)
         if not har_tekst(tekst):
             melding = "Dokumentet ser skannet ut og må leses med KI"
             flagg.append(Flagg(filnavn, melding))

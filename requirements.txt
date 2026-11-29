@@ -1,4 +1,5 @@
 pypdf
 reportlab
+pillow
 streamlit
 pytest

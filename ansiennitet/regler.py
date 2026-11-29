@@ -1,0 +1,143 @@
+"""Validerer, regner og flagger. Leser ingen filer."""
+
+import re
+from datetime import date, datetime, timedelta
+from itertools import combinations
+
+from ansiennitet.models import FELTNAVN, Felt, Flagg, Periode
+
+# Felt med lavere sikkerhet enn dette flagges.
+# Deltid teller foreløpig fullt ut, fordi regelen må avklares med kommunen.
+TERSKEL = 0.8
+
+DATOFELT = ("startdato", "sluttdato")
+UKJENT = "ukjent"
+
+
+def tolk_dato(tekst: str | None) -> date | None:
+    """Gjør DD.MM.ÅÅÅÅ om til dato. None hvis den mangler eller er ugyldig."""
+    if tekst is None:
+        return None
+    try:
+        return datetime.strptime(tekst, "%d.%m.%Y").date()
+    except ValueError:
+        return None
+
+
+def lag_periode(
+    fil: str, felt: dict[str, Felt], fodselsdato: date
+) -> tuple[Periode | None, list[Flagg]]:
+    """Lager en periode av feltene, og flagger det saksbehandleren må se på."""
+    start = tolk_dato(felt["startdato"].verdi)
+    slutt = tolk_dato(felt["sluttdato"].verdi)
+    meldinger = _sjekk_felt(felt)
+    if slutt and slutt > date.today():
+        meldinger.append("Sluttdato er frem i tid")
+        slutt = None
+    datofeil = _finn_datofeil(start, slutt)
+    meldinger += datofeil
+    periode = None
+    if start and not datofeil:
+        periode = Periode(
+            fil=fil,
+            arbeidsgiver=felt["arbeidsgiver"].verdi or UKJENT,
+            start=start,
+            slutt=slutt,
+            stillingsprosent=_tolk_prosent(felt["stillingsprosent"].verdi),
+        )
+        periode, aldersmeldinger = _juster_for_alder(periode, fodselsdato)
+        meldinger += aldersmeldinger
+    return periode, [Flagg(fil, melding) for melding in meldinger]
+
+
+def finn_overlapp(perioder: list[Periode]) -> list[Flagg]:
+    """Flagger par som overlapper, eller har samme arbeidsgiver og ulik start."""
+    flagg = []
+    for a, b in combinations(perioder, 2):
+        filer = f"{a.fil}, {b.fil}"
+        if _overlapper(a, b):
+            flagg.append(Flagg(filer, "Periodene overlapper i tid"))
+        samme_arbeidsgiver = a.arbeidsgiver.lower() == b.arbeidsgiver.lower()
+        if samme_arbeidsgiver and a.arbeidsgiver != UKJENT and a.start != b.start:
+            flagg.append(Flagg(filer, "Samme arbeidsgiver, men ulik startdato"))
+    return flagg
+
+
+def regn_maaneder(perioder: list[Periode]) -> int:
+    """Teller hele måneder i avsluttede perioder.
+
+    Perioder som overlapper eller ligger rett etter hverandre slås sammen,
+    så overlappende tid telles én gang.
+    """
+    sammenslaatt: list[tuple[date, date]] = []
+    for start, slutt in sorted((p.start, p.slutt) for p in perioder if p.slutt):
+        if sammenslaatt and start <= sammenslaatt[-1][1] + timedelta(days=1):
+            forrige_start, forrige_slutt = sammenslaatt[-1]
+            sammenslaatt[-1] = (forrige_start, max(forrige_slutt, slutt))
+        else:
+            sammenslaatt.append((start, slutt))
+    return sum(
+        _hele_maaneder(start, slutt + timedelta(days=1))
+        for start, slutt in sammenslaatt
+    )
+
+
+def _sjekk_felt(felt: dict[str, Felt]) -> list[str]:
+    meldinger = []
+    for navn in FELTNAVN:
+        verdi = felt[navn].verdi
+        visningsnavn = navn.capitalize()
+        if verdi is None:
+            meldinger.append(f"{visningsnavn} mangler")
+            continue
+        if felt[navn].sikkerhet < TERSKEL:
+            meldinger.append(f"{visningsnavn} er usikker")
+        if navn in DATOFELT and tolk_dato(verdi) is None:
+            meldinger.append(f"{visningsnavn} er ugyldig")
+        if navn == "stillingsprosent" and _tolk_prosent(verdi) is None:
+            meldinger.append("Kunne ikke lese stillingsprosent")
+    return meldinger
+
+
+def _finn_datofeil(start: date | None, slutt: date | None) -> list[str]:
+    """Feil som gjør at det ikke kan lages en periode."""
+    meldinger = []
+    if start and start > date.today():
+        meldinger.append("Startdato er etter dagens dato")
+    if start and slutt and slutt < start:
+        meldinger.append("Sluttdato er før startdato")
+    return meldinger
+
+
+def _juster_for_alder(
+    periode: Periode, fodselsdato: date
+) -> tuple[Periode | None, list[str]]:
+    """Tid før 18-årsdagen teller ikke."""
+    attenaarsdag = _attenaarsdag(fodselsdato)
+    if periode.start >= attenaarsdag:
+        return periode, []
+    if periode.slutt and periode.slutt < attenaarsdag:
+        return None, ["Perioden er før fylte 18 år og telles ikke"]
+    periode.start = attenaarsdag
+    return periode, [f"Startdato flyttet til 18-årsdagen {attenaarsdag:%d.%m.%Y}"]
+
+
+def _attenaarsdag(fodselsdato: date) -> date:
+    # 29. februar finnes aldri 18 år senere.
+    if (fodselsdato.month, fodselsdato.day) == (2, 29):
+        return date(fodselsdato.year + 18, 3, 1)
+    return fodselsdato.replace(year=fodselsdato.year + 18)
+
+
+def _tolk_prosent(tekst: str | None) -> float | None:
+    treff = re.search(r"\d+(?:[.,]\d+)?", tekst or "")
+    return float(treff[0].replace(",", ".")) if treff else None
+
+
+def _overlapper(a: Periode, b: Periode) -> bool:
+    i_dag = date.today()
+    return a.start <= (b.slutt or i_dag) and b.start <= (a.slutt or i_dag)
+
+
+def _hele_maaneder(fra: date, til: date) -> int:
+    return (til.year - fra.year) * 12 + til.month - fra.month - (til.day < fra.day)

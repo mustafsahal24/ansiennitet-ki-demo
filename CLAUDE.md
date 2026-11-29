@@ -18,6 +18,17 @@ er usikkert. En saksbehandler godkjenner alltid. Kun fiktive data.
 - Aldri skriv nøkler eller hemmeligheter i koden, og aldri commit .env.
 - Bruk dataclasses fra standardbiblioteket, ikke Pydantic.
 
+## Kodekvalitet
+
+- Ryddig, strukturert og lett å lese. Korte funksjoner med tydelige norske navn.
+- Minst mulig kode som løser oppgaven. Ingen kode "i tilfelle vi trenger det senere".
+- Ingen ubrukte importer, funksjoner eller variabler.
+- Bruk funksjoner fremfor klasser når det holder.
+- Ikke skjul feil med try/except.
+- Kommentarer bare der koden ikke forklarer seg selv.
+- Etter hver endring: les gjennom koden selv, fjern det som ikke trengs, og
+  oppgi antall linjer i hver fil du endret.
+
 ## Struktur
 
 ```

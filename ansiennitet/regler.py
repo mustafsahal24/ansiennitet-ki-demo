@@ -50,6 +50,14 @@ def lag_periode(
     return periode, [Flagg(fil, melding) for melding in meldinger]
 
 
+def sjekk_navn(fil: str, felt: dict[str, Felt], person: str) -> list[Flagg]:
+    """Flagger hvis dokumentet har et annet navn enn personen."""
+    navn = felt["navn"].verdi
+    if navn is None or navn.lower() == person.lower():
+        return []
+    return [Flagg(fil, f"Navnet i dokumentet ({navn}) er ikke likt {person}")]
+
+
 def finn_overlapp(perioder: list[Periode]) -> list[Flagg]:
     """Flagger par som overlapper, eller har samme arbeidsgiver og ulik start."""
     flagg = []

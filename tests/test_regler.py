@@ -1,7 +1,13 @@
 from datetime import date
 
 from ansiennitet.models import Felt, Periode
-from ansiennitet.regler import finn_overlapp, lag_periode, regn_maaneder, tolk_dato
+from ansiennitet.regler import (
+    finn_overlapp,
+    lag_periode,
+    regn_maaneder,
+    sjekk_navn,
+    tolk_dato,
+)
 
 FODT = date(1990, 1, 1)
 
@@ -133,6 +139,12 @@ def test_manglende_sluttdato_med_start_for_18_aar():
 
 def test_manglende_arbeidsgiver_blir_ukjent():
     assert lag(arbeidsgiver=Felt(None, 0.0))[0].arbeidsgiver == "ukjent"
+
+
+def test_bare_ulikt_navn_flagges():
+    felt = {"navn": Felt("KARI NORDMANN", 1.0)}
+    assert sjekk_navn("a.pdf", felt, "Kari Nordmann") == []
+    assert len(sjekk_navn("a.pdf", felt, "Ola Nordmann")) == 1
 
 
 def test_overlapp_flagges_med_begge_filer():

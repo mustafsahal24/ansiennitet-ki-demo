@@ -1,10 +1,13 @@
 """Henter tekst fra PDF."""
 
+from pathlib import Path
+from typing import BinaryIO
+
 from pypdf import PdfReader
 
 
-def les_tekst(sti: str) -> str:
-    """Henter og samler teksten fra alle sidene i en PDF."""
+def les_tekst(sti: str | Path | BinaryIO) -> str:
+    """Henter og samler teksten fra alle sidene i en PDF (filsti eller filobjekt)."""
     reader = PdfReader(sti)
     return "\n".join(side.extract_text() or "" for side in reader.pages)
 

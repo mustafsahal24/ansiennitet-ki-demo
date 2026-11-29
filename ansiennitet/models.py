@@ -1,6 +1,6 @@
 """Datatyper for ansiennitet-ki-demo. Ingen logikk her."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 # De fem feltene som hentes ut fra hver attest.
@@ -43,3 +43,5 @@ class Beslutningsgrunnlag:
     perioder: list[Periode]
     flagg: list[Flagg]
     maaneder: int
+    # Filnavn til feltene som ble funnet i dokumentet.
+    dokumenter: dict[str, dict[str, Felt]] = field(default_factory=dict)

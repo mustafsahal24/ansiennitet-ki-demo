@@ -48,4 +48,5 @@ ansiennitet-ki-demo/
     pipeline.py           # kobler stegene sammen
   tests/
     test_regler.py
+    test_pipeline.py
 ```

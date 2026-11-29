@@ -1,0 +1,132 @@
+"""Streamlit-siden saksbehandleren ser."""
+
+from datetime import date
+from pathlib import Path
+
+import streamlit as st
+
+from ansiennitet.models import FELTNAVN, Beslutningsgrunnlag, Felt, Flagg, Periode
+from ansiennitet.pipeline import behandle, les_fodselsdatoer
+
+ATTESTER = Path(__file__).parent / "data" / "testattester"
+TESTFILER = "Bruk testattestene til personen"
+EGNE_FILER = "Last opp egne PDF-er"
+
+
+def velg_filer(person: str) -> list[tuple[str, object]]:
+    """Lar saksbehandleren velge testattester eller laste opp egne PDF-er."""
+    if st.radio("Velg dokumenter", [TESTFILER, EGNE_FILER]) == TESTFILER:
+        fornavn = person.split()[0].lower()
+        return [(sti.name, sti) for sti in sorted(ATTESTER.glob(f"{fornavn}_*.pdf"))]
+    opplastet = st.file_uploader(
+        "Last opp PDF-er", type="pdf", accept_multiple_files=True
+    )
+    return [(fil.name, fil) for fil in opplastet]
+
+
+def vis_dato(dato: date | None) -> str:
+    return f"{dato:%d.%m.%Y}" if dato else "Ikke avklart"
+
+
+def vis_prosent(prosent: float | None) -> str:
+    if prosent is None:
+        return "Ikke avklart"
+    return f"{prosent:g} %".replace(".", ",")
+
+
+def vis_forslag(maaneder: int) -> None:
+    aar, rest = divmod(maaneder, 12)
+    st.subheader("Forslag til ansiennitet")
+    st.markdown(f"**{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}**")
+
+
+def vis_perioder(perioder: list[Periode]) -> None:
+    st.subheader("Perioder")
+    if not perioder:
+        st.write("Ingen perioder ble funnet.")
+        return
+    rader = [
+        {
+            "Fil": p.fil,
+            "Arbeidsgiver": p.arbeidsgiver,
+            "Start": vis_dato(p.start),
+            "Slutt": vis_dato(p.slutt),
+            "Stillingsprosent": vis_prosent(p.stillingsprosent),
+        }
+        for p in perioder
+    ]
+    st.table(rader, hide_index=True)
+
+
+def vis_flagg(flagg: list[Flagg]) -> None:
+    st.subheader("Flagg")
+    if not flagg:
+        st.write("Ingen flagg.")
+    per_fil: dict[str, list[str]] = {}
+    for f in flagg:
+        per_fil.setdefault(f.fil, []).append(f.melding)
+    for fil, meldinger in per_fil.items():
+        st.markdown(f"**{fil}**")
+        st.markdown("\n".join(f"- ⚠️ {melding}" for melding in meldinger))
+
+
+def vis_felt(felt: dict[str, Felt]) -> None:
+    rader = [
+        {
+            "Felt": navn.capitalize(),
+            "Verdi": felt[navn].verdi or "Ikke funnet",
+            "Sikkerhet": f"{felt[navn].sikkerhet * 100:.0f} %",
+            "Funnet her i dokumentet": felt[navn].kilde or "Ikke funnet",
+        }
+        for navn in FELTNAVN
+    ]
+    st.table(rader, hide_index=True)
+
+
+def vis_dokumenter(filnavn: list[str], grunnlag: Beslutningsgrunnlag) -> None:
+    st.subheader("Dokumenter")
+    for navn in filnavn:
+        with st.expander(navn):
+            if navn in grunnlag.dokumenter:
+                vis_felt(grunnlag.dokumenter[navn])
+            else:
+                st.write("Ingen felt er hentet ut. Se flaggene.")
+
+
+def vis_godkjenning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
+    """Krever avkryssing ved flagg. En ny nokkel nullstiller avkryssingen."""
+    st.subheader("Godkjenning")
+    vurdert = not grunnlag.flagg or st.checkbox(
+        "Jeg har vurdert alle flaggene", key=f"vurdert {nokkel}"
+    )
+    if st.button("Godkjenn forslag", disabled=not vurdert, key=f"godkjenn {nokkel}"):
+        st.success(f"✅ Forslaget for {grunnlag.person} er godkjent.")
+
+
+def main() -> None:
+    st.set_page_config(page_title="Lønnsansiennitet")
+    st.title("Lønnsansiennitet")
+    st.write("Demo med fiktive data. Systemet foreslår, saksbehandleren bestemmer.")
+
+    fodselsdatoer = les_fodselsdatoer()
+    person = st.selectbox("Velg person", list(fodselsdatoer))
+    fodselsdato = fodselsdatoer[person]
+    st.write(f"Fødselsdato: {vis_dato(fodselsdato)} (fra HR-systemet)")
+
+    filer = velg_filer(person)
+    if not filer:
+        st.info("Last opp minst én PDF for å få et forslag.")
+        return
+    grunnlag = behandle(person, fodselsdato, filer)
+    filnavn = [navn for navn, _ in filer]
+
+    vis_forslag(grunnlag.maaneder)
+    vis_perioder(grunnlag.perioder)
+    vis_flagg(grunnlag.flagg)
+    vis_dokumenter(filnavn, grunnlag)
+    # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
+    filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
+    vis_godkjenning(grunnlag, f"{person} {filid}")
+
+
+main()

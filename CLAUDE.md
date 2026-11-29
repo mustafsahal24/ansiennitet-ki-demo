@@ -1,0 +1,40 @@
+# ansiennitet-ki-demo
+
+## Bakgrunn
+
+Demo til et jobbintervju i en kommune. Ansatte laster opp attester fra
+tidligere jobber. Programmet henter ut navn, arbeidsgiver, startdato,
+sluttdato og stillingsprosent, regner ut lønnsansiennitet og flagger det som
+er usikkert. En saksbehandler godkjenner alltid. Kun fiktive data.
+
+## Regler for hvordan vi jobber
+
+- Minimal kode med maksimal effekt. Ikke lag filer, mapper eller pakker som
+  ikke er bedt om.
+- Gjør bare steget som er bedt om, og stopp. Ikke begynn på neste steg.
+- Etter hvert forslag eller endring: oppsummer kort på norsk hva som ble
+  gjort, hvilke filer som ble endret og hvorfor.
+- Hvis noe er uklart, spør i stedet for å gjette.
+- Aldri skriv nøkler eller hemmeligheter i koden, og aldri commit .env.
+- Bruk dataclasses fra standardbiblioteket, ikke Pydantic.
+
+## Struktur
+
+```
+ansiennitet-ki-demo/
+  README.md
+  .gitignore
+  requirements.txt
+  app.py                  # Streamlit-siden saksbehandleren ser
+  lag_testattester.py     # lager falske attester
+  data/testattester/
+  ansiennitet/
+    __init__.py
+    models.py             # datatyper: Felt, Periode, Flagg, Beslutningsgrunnlag
+    lesing.py             # henter tekst fra PDF
+    uthenting.py          # finner feltene (regelbasert nå, Foundry senere)
+    regler.py             # validerer, regner og flagger
+    pipeline.py           # kobler stegene sammen
+  tests/
+    test_regler.py
+```

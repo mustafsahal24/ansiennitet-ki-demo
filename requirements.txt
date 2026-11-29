@@ -1,0 +1,4 @@
+pypdf
+reportlab
+streamlit
+pytest

@@ -2,4 +2,6 @@ pypdf
 reportlab
 pillow
 streamlit
+azure-ai-contentunderstanding
+python-dotenv
 pytest

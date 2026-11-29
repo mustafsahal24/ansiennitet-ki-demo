@@ -1,0 +1,121 @@
+{
+  "id": "2079e322-3e04-46eb-928a-5e046bfcf32c",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-29T20:46:59Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Solstua barnehage\nSolstuveien 4, 0575 Oslo\n\n\n# ATTEST\n\nNavn: Kari Nordmann\nArbeidsgiver: Solstua barnehage\n\nStilling: barnehageassistent\nStillingsprosent: 100 %\n\nAnsatt fra: 01.08.2016\n\nAnsatt til: 31.07.2019\n\nKari har vært en pålitelig og dyktig medarbeider gjennom hele ansettelsen.\n\nOslo, 08.08.2019\n\n[STEMPEL]\n\nSignatur\nMona Haugen\nstyrer\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Kari Nordmann",
+            "spans": [
+              {
+                "offset": 55,
+                "length": 19
+              },
+              {
+                "offset": 75,
+                "length": 31
+              }
+            ],
+            "confidence": 0.921,
+            "source": "D(1,0.8171,1.6390,2.3021,1.6396,2.3020,1.8043,0.8170,1.8037);D(1,0.8186,1.8815,3.0535,1.8923,3.0526,2.0724,0.8177,2.0616)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Solstua barnehage",
+            "spans": [
+              {
+                "offset": 0,
+                "length": 17
+              },
+              {
+                "offset": 18,
+                "length": 24
+              },
+              {
+                "offset": 55,
+                "length": 19
+              },
+              {
+                "offset": 75,
+                "length": 31
+              }
+            ],
+            "confidence": 0.918,
+            "source": "D(1,0.8207,0.5257,2.4533,0.5417,2.4513,0.7484,0.8186,0.7324);D(1,0.8186,0.7690,2.2274,0.7690,2.2274,0.9186,0.8186,0.9186);D(1,0.8171,1.6390,2.3021,1.6396,2.3020,1.8043,0.8170,1.8037);D(1,0.8186,1.8815,3.0535,1.8923,3.0526,2.0724,0.8177,2.0616)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2016-08-01",
+            "spans": [
+              {
+                "offset": 162,
+                "length": 22
+              }
+            ],
+            "confidence": 0.927,
+            "source": "D(1,0.8156,2.6381,2.3424,2.6381,2.3424,2.8058,0.8156,2.8058)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2019-07-31",
+            "spans": [
+              {
+                "offset": 186,
+                "length": 22
+              }
+            ],
+            "confidence": 0.952,
+            "source": "D(1,0.8156,2.8850,2.2738,2.8830,2.2740,3.0493,0.8158,3.0513)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 100,
+            "spans": [
+              {
+                "offset": 108,
+                "length": 28
+              },
+              {
+                "offset": 137,
+                "length": 23
+              }
+            ],
+            "confidence": 0.888,
+            "source": "D(1,0.8201,2.1338,2.7142,2.1400,2.7136,2.3237,0.8195,2.3175);D(1,0.8227,2.3846,2.3850,2.3874,2.3847,2.5771,0.8224,2.5743)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": 0,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3746,
+      "gpt-4.1-output": 162
+    }
+  }
+}

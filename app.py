@@ -11,6 +11,9 @@ from ansiennitet.pipeline import behandle, les_fodselsdatoer
 ATTESTER = Path(__file__).parent / "data" / "testattester"
 TESTFILER = "Bruk testattestene til personen"
 EGNE_FILER = "Last opp egne PDF-er"
+GODKJENN = "Godkjenn forslaget"
+BE_OM_MER = "Be om mer dokumentasjon"
+AVVIS = "Avvis forslaget"
 
 
 def velg_filer(person: str) -> list[tuple[str, object]]:
@@ -34,10 +37,17 @@ def vis_prosent(prosent: float | None) -> str:
     return f"{prosent:g} %".replace(".", ",")
 
 
-def vis_forslag(maaneder: int) -> None:
-    aar, rest = divmod(maaneder, 12)
+def vis_forslag(filnavn: list[str], grunnlag: Beslutningsgrunnlag) -> None:
     st.subheader("Forslag til ansiennitet")
-    st.markdown(f"**{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}**")
+    aar, rest = divmod(grunnlag.maaneder, 12)
+    forslag = f"{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}"
+    medregnet = {p.fil for p in grunnlag.perioder if p.slutt}
+    utelatt = [navn for navn in filnavn if navn not in medregnet]
+    if utelatt:
+        st.markdown(f"**Foreløpig forslag: {forslag}**")
+        st.markdown(f"Ikke medregnet: {', '.join(utelatt)} (se flagg)")
+    else:
+        st.markdown(f"**{forslag}**")
 
 
 def vis_perioder(perioder: list[Periode]) -> None:
@@ -93,14 +103,32 @@ def vis_dokumenter(filnavn: list[str], grunnlag: Beslutningsgrunnlag) -> None:
                 st.write("Ingen felt er hentet ut. Se flaggene.")
 
 
-def vis_godkjenning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
-    """Krever avkryssing ved flagg. En ny nokkel nullstiller avkryssingen."""
-    st.subheader("Godkjenning")
-    vurdert = not grunnlag.flagg or st.checkbox(
-        "Jeg har vurdert alle flaggene", key=f"vurdert {nokkel}"
+def sjekk_krav(beslutning: str | None, har_flagg: bool, nokkel: str) -> bool:
+    """Viser det beslutningen krever, og sier om kravet er oppfylt."""
+    if beslutning is None:
+        return False
+    if beslutning == GODKJENN:
+        return not har_flagg or st.checkbox(
+            "Jeg har vurdert alle flaggene", key=f"vurdert {nokkel}"
+        )
+    begrunnelse = st.text_area(
+        "Begrunnelse (må fylles ut)", key=f"begrunnelse {nokkel}"
     )
-    if st.button("Godkjenn forslag", disabled=not vurdert, key=f"godkjenn {nokkel}"):
-        st.success(f"✅ Forslaget for {grunnlag.person} er godkjent.")
+    return bool(begrunnelse.strip())
+
+
+def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
+    """Lar saksbehandleren velge. En ny nokkel nullstiller valgene."""
+    st.subheader("Beslutning")
+    beslutning = st.radio(
+        "Velg beslutning",
+        [GODKJENN, BE_OM_MER, AVVIS],
+        index=None,
+        key=f"beslutning {nokkel}",
+    )
+    oppfylt = sjekk_krav(beslutning, bool(grunnlag.flagg), nokkel)
+    if st.button("Lagre beslutning", disabled=not oppfylt, key=f"lagre {nokkel}"):
+        st.success(f"✅ Beslutning for {grunnlag.person}: {beslutning}")
 
 
 def main() -> None:
@@ -120,13 +148,13 @@ def main() -> None:
     grunnlag = behandle(person, fodselsdato, filer)
     filnavn = [navn for navn, _ in filer]
 
-    vis_forslag(grunnlag.maaneder)
+    vis_forslag(filnavn, grunnlag)
     vis_perioder(grunnlag.perioder)
     vis_flagg(grunnlag.flagg)
     vis_dokumenter(filnavn, grunnlag)
     # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
     filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
-    vis_godkjenning(grunnlag, f"{person} {filid}")
+    vis_beslutning(grunnlag, f"{person} {filid}")
 
 
 main()

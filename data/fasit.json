@@ -1,0 +1,79 @@
+{
+  "kari_01.pdf": {
+    "navn": "Kari Nordmann",
+    "arbeidsgiver": "Solstua barnehage",
+    "startdato": "2016-08-01",
+    "sluttdato": "2019-07-31",
+    "stillingsprosent": 100
+  },
+  "kari_02.pdf": {
+    "navn": "Kari Nordmann",
+    "arbeidsgiver": "Nærbutikken Lia AS",
+    "startdato": "2019-09-01",
+    "sluttdato": "2021-06-30",
+    "stillingsprosent": 60
+  },
+  "kari_05.pdf": {
+    "navn": "Kari Nordmann",
+    "arbeidsgiver": "Nærbutikken Lia AS",
+    "startdato": "2019-08-15",
+    "sluttdato": null,
+    "stillingsprosent": 60
+  },
+  "ola_06.pdf": {
+    "navn": "Ola Nordmann",
+    "arbeidsgiver": "Lagerhuset Øst AS",
+    "startdato": "2013-03-01",
+    "sluttdato": "2015-12-31",
+    "stillingsprosent": 100
+  },
+  "ola_07.pdf": {
+    "navn": "Ola Nordmann",
+    "arbeidsgiver": "Renhold Vest AS",
+    "startdato": "2016-01-01",
+    "sluttdato": null,
+    "stillingsprosent": 50
+  },
+  "ola_08.pdf": {
+    "navn": "Ola Nordmann",
+    "arbeidsgiver": "Furuly sykehjem",
+    "startdato": "2016-06-01",
+    "sluttdato": "2018-05-31",
+    "stillingsprosent": 100
+  },
+  "ola_10.pdf": {
+    "navn": "Ola Nordmann",
+    "arbeidsgiver": "Forsvaret",
+    "startdato": "2009-01-07",
+    "sluttdato": "2009-12-20",
+    "stillingsprosent": null
+  },
+  "sara_11.pdf": {
+    "navn": "Sara Testesen",
+    "arbeidsgiver": "Kafé Bønna",
+    "startdato": "2018-07-01",
+    "sluttdato": "2020-06-30",
+    "stillingsprosent": 80
+  },
+  "sara_12.pdf": {
+    "navn": "Sara Testesen",
+    "arbeidsgiver": "Bydelsbiblioteket",
+    "startdato": "2020-08-01",
+    "sluttdato": "2023-07-31",
+    "stillingsprosent": 100
+  },
+  "sara_13.pdf": {
+    "navn": "Sara Testesen",
+    "arbeidsgiver": "Example Books Ltd",
+    "startdato": "2023-09-01",
+    "sluttdato": "2024-08-31",
+    "stillingsprosent": 100
+  },
+  "sara_15.pdf": {
+    "navn": "Sara Testesen",
+    "arbeidsgiver": "Bakeriet Kanelen",
+    "startdato": "2024-09-01",
+    "sluttdato": "2025-10-31",
+    "stillingsprosent": 100
+  }
+}

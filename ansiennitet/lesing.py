@@ -31,6 +31,6 @@ def tegn_forste_side(innhold: bytes) -> tuple[Image.Image, int]:
 def har_tekst(tekst: str) -> bool:
     """True hvis teksten har minst 20 tegn som ikke er mellomrom.
 
-    False betyr at PDF-en trolig er skannet og må til tekstgjenkjenning senere.
+    False betyr at PDF-en trolig er skannet og må leses med KI.
     """
     return len(tekst.replace(" ", "").strip()) >= 20

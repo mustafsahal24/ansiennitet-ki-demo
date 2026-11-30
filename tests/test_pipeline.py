@@ -1,19 +1,20 @@
 from datetime import date
 from io import BytesIO
-from pathlib import Path
 
 import pytest
 
 from ansiennitet import pipeline, uthenting
 from ansiennitet.models import Felt, Flagg
-from ansiennitet.pipeline import behandle, les_fodselsdatoer, les_testerklaeringer
-
-ATTESTER = Path(__file__).parent.parent / "data" / "testattester"
+from ansiennitet.pipeline import (
+    behandle,
+    finn_testattester,
+    les_fodselsdatoer,
+    les_testerklaeringer,
+)
 
 
 def behandle_testattester(person, bruk_ki):
-    fornavn = person.split()[0].lower()
-    filer = [(sti.name, sti) for sti in sorted(ATTESTER.glob(f"{fornavn}_*"))]
+    filer = finn_testattester(person)
     fodselsdato = les_fodselsdatoer()[person]
     return behandle(person, fodselsdato, filer, bruk_ki, les_testerklaeringer())
 

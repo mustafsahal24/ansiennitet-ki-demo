@@ -3,7 +3,6 @@
 from dataclasses import dataclass, field
 from datetime import date
 
-# De fem feltene som hentes ut fra hver attest.
 FELTNAVN = ["navn", "arbeidsgiver", "startdato", "sluttdato", "stillingsprosent"]
 
 
@@ -18,7 +17,7 @@ class Felt:
 
 @dataclass
 class Periode:
-    """Én godkjent arbeidsperiode som kan regnes med i ansienniteten."""
+    """Én arbeidsperiode fra en attest. Uavklarte perioder telles ikke."""
 
     fil: str
     arbeidsgiver: str

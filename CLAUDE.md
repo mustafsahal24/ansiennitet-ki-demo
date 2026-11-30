@@ -36,16 +36,17 @@ ansiennitet-ki-demo/
   README.md
   .gitignore
   requirements.txt
-  app.py                  # Streamlit-siden saksbehandleren ser
+  app.py                  # Streamlit-sidene for den ansatte og saksbehandleren
   lag_testattester.py     # lager falske attester
   mal_treffsikkerhet.py   # måler vanlig kode og KI mot fasiten
   MALING.md               # resultatet av siste måling
   data/testattester/
   ansiennitet/
     __init__.py
-    models.py             # datatyper: Felt, Periode, Flagg, Beslutningsgrunnlag
+    models.py             # datatyper: Felt, Periode, Egenerklaering, InnsendtFil,
+                          # Flagg, Beslutningsgrunnlag
     lesing.py             # henter tekst fra PDF
-    uthenting.py          # finner feltene (regelbasert nå, Foundry senere)
+    uthenting.py          # finner feltene (vanlig kode eller Foundry)
     regler.py             # validerer, regner og flagger
     pipeline.py           # kobler stegene sammen
   tests/

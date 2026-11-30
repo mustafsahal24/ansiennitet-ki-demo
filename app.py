@@ -17,8 +17,8 @@ from ansiennitet.models import (
 )
 from ansiennitet.pipeline import (
     BILDEFORMATER,
-    TESTATTESTMAPPE,
     behandle,
+    finn_testattester,
     les_fodselsdatoer,
     les_testerklaeringer,
 )
@@ -123,10 +123,7 @@ def velg_filer(
     """Dokumentene saksbehandleren velger, og egenerklæringene som hører til."""
     valg = st.radio("Velg dokumenter", [TESTFILER, INNSENDT, EGNE_FILER])
     if valg == TESTFILER:
-        fornavn = person.split()[0].lower()
-        stier = sorted(TESTATTESTMAPPE.glob(f"{fornavn}_*"))
-        filer = [(sti.name, sti) for sti in stier if sti.suffix in (".pdf", ".jpg")]
-        return filer, les_testerklaeringer()
+        return finn_testattester(person), les_testerklaeringer()
     if valg == INNSENDT:
         innsending = st.session_state.get("innsendinger", {}).get(person, [])
         filer = [(f.navn, BytesIO(f.innhold)) for f in innsending]

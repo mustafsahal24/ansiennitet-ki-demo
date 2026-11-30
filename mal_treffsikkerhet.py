@@ -6,9 +6,8 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from ansiennitet.lesing import har_tekst, les_tekst
 from ansiennitet.models import FELTNAVN, Felt
-from ansiennitet.pipeline import BILDEFORMATER, DATAMAPPE, TESTATTESTMAPPE
+from ansiennitet.pipeline import DATAMAPPE, TESTATTESTMAPPE, les_med_vanlig_kode
 from ansiennitet.regler import (
     DATOFELT,
     TERSKEL,
@@ -16,7 +15,7 @@ from ansiennitet.regler import (
     tolk_dato,
     tolk_prosent,
 )
-from ansiennitet.uthenting import SVARMAPPE, hent_felt_foundry, hent_felt_regelbasert
+from ansiennitet.uthenting import SVARMAPPE, hent_felt_foundry
 
 RAPPORT = Path(__file__).parent / "MALING.md"
 GRUPPER = {
@@ -79,11 +78,10 @@ def tell(felt: dict[str, Felt], fasit: dict) -> Counter:
     return antall
 
 
-def les_med_vanlig_kode(sti: Path) -> dict[str, Felt]:
-    tekst = "" if sti.suffix in BILDEFORMATER else les_tekst(sti)
-    if not har_tekst(tekst):
-        return {navn: Felt(None, 0.0) for navn in FELTNAVN}
-    return hent_felt_regelbasert(tekst)
+def les_uten_ki(sti: Path) -> dict[str, Felt]:
+    """Kan ikke vanlig kode lese dokumentet, regnes ingen felt som funnet."""
+    felt = les_med_vanlig_kode(sti.name, sti.read_bytes())
+    return felt or {navn: Felt(None, 0.0) for navn in FELTNAVN}
 
 
 def les_med_ki(sti: Path) -> dict[str, Felt]:
@@ -91,7 +89,7 @@ def les_med_ki(sti: Path) -> dict[str, Felt]:
 
 
 def lag_tabell(fasit: dict) -> str:
-    metoder = {"Vanlig kode": les_med_vanlig_kode, "KI": les_med_ki}
+    metoder = {"Vanlig kode": les_uten_ki, "KI": les_med_ki}
     resultat = {
         metode: {fil: tell(les(TESTATTESTMAPPE / fil), fasit[fil]) for fil in fasit}
         for metode, les in metoder.items()

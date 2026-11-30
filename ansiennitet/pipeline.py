@@ -4,7 +4,6 @@ import json
 from datetime import date
 from io import BytesIO
 from pathlib import Path
-from typing import BinaryIO
 
 from azure.core.exceptions import (
     HttpResponseError,
@@ -12,7 +11,7 @@ from azure.core.exceptions import (
     ServiceResponseError,
 )
 
-from ansiennitet.lesing import har_tekst, les_tekst
+from ansiennitet.lesing import har_tekst, les_innhold, les_tekst
 from ansiennitet.models import Beslutningsgrunnlag, Felt, Flagg
 from ansiennitet.regler import finn_overlapp, lag_periode, regn_maaneder, sjekk_navn
 from ansiennitet.uthenting import hent_felt_foundry, hent_felt_regelbasert
@@ -39,7 +38,7 @@ def behandle(
     perioder, flagg, dokumenter, metode = [], [], {}, {}
     for filnavn, kilde in filer:
         try:
-            felt, brukt = _hent_felt(filnavn, _les_innhold(kilde), bruk_ki)
+            felt, brukt = _hent_felt(filnavn, les_innhold(kilde), bruk_ki)
         except AZURE_FEIL:
             melding = "KI-tjenesten svarte ikke. Dokumentet må leses manuelt"
             flagg.append(Flagg(filnavn, melding))
@@ -57,13 +56,6 @@ def behandle(
     flagg += finn_overlapp(perioder)
     maaneder = regn_maaneder(perioder)
     return Beslutningsgrunnlag(person, perioder, flagg, maaneder, dokumenter, metode)
-
-
-def _les_innhold(kilde: str | Path | BinaryIO) -> bytes:
-    if isinstance(kilde, (str, Path)):
-        return Path(kilde).read_bytes()
-    kilde.seek(0)
-    return kilde.read()
 
 
 def _hent_felt(

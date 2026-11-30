@@ -5,8 +5,9 @@ from pathlib import Path
 
 import streamlit as st
 
+from ansiennitet.lesing import les_innhold, tegn_forste_side
 from ansiennitet.models import FELTNAVN, Beslutningsgrunnlag, Felt, Flagg, Periode
-from ansiennitet.pipeline import behandle, les_fodselsdatoer
+from ansiennitet.pipeline import BILDEFORMATER, behandle, les_fodselsdatoer
 
 ATTESTER = Path(__file__).parent / "data" / "testattester"
 TESTFILER = "Bruk testattestene til personen"
@@ -96,24 +97,50 @@ def vis_felt(felt: dict[str, Felt]) -> None:
     st.table(rader, hide_index=True)
 
 
-def vis_dokumenter(filnavn: list[str], grunnlag: Beslutningsgrunnlag) -> None:
+def vis_dokument(navn: str, innhold: bytes) -> None:
+    """Viser bildet, eller første side av PDF-en."""
+    beskrivelse = f"Attest: {navn}, side 1"
+    if navn.lower().endswith(BILDEFORMATER):
+        st.image(innhold, width="stretch", alt=beskrivelse)
+        return
+    bilde, antall_sider = tegn_forste_side(innhold)
+    st.image(bilde, width="stretch", alt=beskrivelse)
+    if antall_sider > 1:
+        st.caption(f"Viser side 1 av {antall_sider}")
+
+
+def vis_dokumenter(
+    filer: list[tuple[str, object]], grunnlag: Beslutningsgrunnlag
+) -> None:
     st.subheader("Dokumenter")
-    for navn in filnavn:
+    for nummer, (navn, kilde) in enumerate(filer):
         lest_med = grunnlag.metode.get(navn, "Ikke lest")
         with st.expander(f"{navn} (Lest med: {lest_med})"):
-            if navn in grunnlag.dokumenter:
-                vis_felt(grunnlag.dokumenter[navn])
-            else:
-                st.write("Ingen felt er hentet ut. Se flaggene.")
+            dokumentkolonne, feltkolonne = st.columns(2)
+            with dokumentkolonne:
+                innhold = les_innhold(kilde)
+                vis_dokument(navn, innhold)
+                st.download_button(
+                    "Last ned originalen",
+                    innhold,
+                    file_name=navn,
+                    key=f"last ned {nummer}",
+                    on_click="ignore",
+                )
+            with feltkolonne:
+                if navn in grunnlag.dokumenter:
+                    vis_felt(grunnlag.dokumenter[navn])
+                else:
+                    st.write("Ingen felt er hentet ut. Se flaggene.")
 
 
-def sjekk_krav(beslutning: str | None, har_flagg: bool, nokkel: str) -> bool:
+def sjekk_krav(beslutning: str | None, nokkel: str) -> bool:
     """Viser det beslutningen krever, og sier om kravet er oppfylt."""
     if beslutning is None:
         return False
     if beslutning == GODKJENN:
-        return not har_flagg or st.checkbox(
-            "Jeg har vurdert alle flaggene", key=f"vurdert {nokkel}"
+        return st.checkbox(
+            "Jeg har kontrollert dokumentene og flaggene", key=f"vurdert {nokkel}"
         )
     begrunnelse = st.text_area(
         "Begrunnelse (må fylles ut)", key=f"begrunnelse {nokkel}"
@@ -130,7 +157,7 @@ def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
         index=None,
         key=f"beslutning {nokkel}",
     )
-    oppfylt = sjekk_krav(beslutning, bool(grunnlag.flagg), nokkel)
+    oppfylt = sjekk_krav(beslutning, nokkel)
     if st.button("Lagre beslutning", disabled=not oppfylt, key=f"lagre {nokkel}"):
         st.success(f"✅ Beslutning for {grunnlag.person}: {beslutning}")
 
@@ -156,7 +183,7 @@ def main() -> None:
     vis_forslag(filnavn, grunnlag)
     vis_perioder(grunnlag.perioder)
     vis_flagg(grunnlag.flagg)
-    vis_dokumenter(filnavn, grunnlag)
+    vis_dokumenter(filer, grunnlag)
     # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
     filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
     vis_beslutning(grunnlag, f"{person} {filid} {bruk_ki}")

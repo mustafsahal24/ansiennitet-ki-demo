@@ -1,4 +1,5 @@
 pypdf
+pypdfium2
 reportlab
 pillow
 streamlit

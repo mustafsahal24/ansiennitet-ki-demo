@@ -1,0 +1,77 @@
+{
+  "kari_01.pdf": {
+    "arbeidsgiver": "Solstua barnehage",
+    "startdato": "2016-08-01",
+    "sluttdato": "2019-07-31"
+  },
+  "kari_02.pdf": {
+    "arbeidsgiver": "Nærbutikken Lia AS",
+    "startdato": "2019-09-01",
+    "sluttdato": "2021-06-30"
+  },
+  "kari_03.pdf": {
+    "arbeidsgiver": "Lindetun sykehjem",
+    "startdato": "2021-08-01",
+    "sluttdato": "2024-12-31"
+  },
+  "kari_04.jpg": {
+    "arbeidsgiver": "Jordbærgården Bøe",
+    "startdato": "2010-06-21",
+    "sluttdato": "2010-08-13"
+  },
+  "kari_05.pdf": {
+    "arbeidsgiver": "Nærbutikken Lia AS",
+    "startdato": "2019-08-15",
+    "sluttdato": null
+  },
+  "ola_06.pdf": {
+    "arbeidsgiver": "Lagerhuset Øst AS",
+    "startdato": "2013-03-01",
+    "sluttdato": "2015-12-31"
+  },
+  "ola_07.pdf": {
+    "arbeidsgiver": "Renhold Vest AS",
+    "startdato": "2016-01-01",
+    "sluttdato": null
+  },
+  "ola_08.pdf": {
+    "arbeidsgiver": "Furuly sykehjem",
+    "startdato": "2016-06-01",
+    "sluttdato": "2018-05-31"
+  },
+  "ola_09.pdf": {
+    "arbeidsgiver": "Kiosken på hjørnet",
+    "startdato": "2017-01-01",
+    "sluttdato": "2017-12-31"
+  },
+  "ola_10.pdf": {
+    "arbeidsgiver": "Forsvaret",
+    "startdato": "2009-01-07",
+    "sluttdato": "2009-12-20"
+  },
+  "sara_11.pdf": {
+    "arbeidsgiver": "Kafé Bønna",
+    "startdato": "2018-07-01",
+    "sluttdato": "2020-06-30"
+  },
+  "sara_12.pdf": {
+    "arbeidsgiver": "Bydelsbiblioteket",
+    "startdato": "2020-08-01",
+    "sluttdato": "2023-07-31"
+  },
+  "sara_13.pdf": {
+    "arbeidsgiver": "Example Books Ltd",
+    "startdato": "2023-06-01",
+    "sluttdato": "2024-08-31"
+  },
+  "sara_14.pdf": {
+    "arbeidsgiver": "Butikken Midtbyen",
+    "startdato": "2025-11-01",
+    "sluttdato": "2026-10-31"
+  },
+  "sara_15.pdf": {
+    "arbeidsgiver": "Bakeriet Kanelen",
+    "startdato": "2024-09-01",
+    "sluttdato": "2025-10-31"
+  }
+}

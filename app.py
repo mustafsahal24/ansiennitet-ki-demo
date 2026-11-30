@@ -1,34 +1,140 @@
-"""Streamlit-siden saksbehandleren ser."""
+"""Streamlit-sidene for den ansatte og saksbehandleren."""
 
 from datetime import date
-from pathlib import Path
+from io import BytesIO
 
 import streamlit as st
 
 from ansiennitet.lesing import les_innhold, tegn_forste_side
-from ansiennitet.models import FELTNAVN, Beslutningsgrunnlag, Felt, Flagg, Periode
-from ansiennitet.pipeline import BILDEFORMATER, behandle, les_fodselsdatoer
+from ansiennitet.models import (
+    FELTNAVN,
+    Beslutningsgrunnlag,
+    Egenerklaering,
+    Felt,
+    Flagg,
+    InnsendtFil,
+    Periode,
+)
+from ansiennitet.pipeline import (
+    BILDEFORMATER,
+    TESTATTESTMAPPE,
+    behandle,
+    les_fodselsdatoer,
+    les_testerklaeringer,
+)
+from ansiennitet.regler import finn_mangler, tolk_dato
 
-ATTESTER = Path(__file__).parent / "data" / "testattester"
+SAKSBEHANDLER = "Saksbehandler"
 TESTFILER = "Bruk testattestene til personen"
+INNSENDT = "Innsendt av den ansatte"
 EGNE_FILER = "Last opp egne filer"
+FILTYPER = ["pdf", "jpg", "png"]
 GODKJENN = "Godkjenn forslaget"
 BE_OM_MER = "Be om mer dokumentasjon"
 AVVIS = "Avvis forslaget"
 
 
-def velg_filer(person: str) -> list[tuple[str, object]]:
-    """Lar saksbehandleren velge testattester eller laste opp egne PDF-er."""
-    if st.radio("Velg dokumenter", [TESTFILER, EGNE_FILER]) == TESTFILER:
-        fornavn = person.split()[0].lower()
-        stier = sorted(ATTESTER.glob(f"{fornavn}_*"))
-        return [(sti.name, sti) for sti in stier if sti.suffix in (".pdf", ".jpg")]
-    opplastet = st.file_uploader(
-        "Last opp PDF-er eller bilder",
-        type=["pdf", "jpg", "png"],
-        accept_multiple_files=True,
+def finn_skjemafeil(start_tekst: str, slutt_tekst: str) -> list[str]:
+    """Feil i datoene den ansatte har skrevet. Tomme felt er ikke feil her."""
+    start, slutt = tolk_dato(start_tekst), tolk_dato(slutt_tekst)
+    feil = []
+    if start_tekst and not start:
+        feil.append("Startdato må skrives som DD.MM.ÅÅÅÅ")
+    if slutt_tekst and not slutt:
+        feil.append("Sluttdato må skrives som DD.MM.ÅÅÅÅ")
+    if start and slutt and slutt < start:
+        feil.append("Sluttdato kan ikke være før startdato")
+    return feil
+
+
+def skjema_for_fil(fil: BytesIO) -> InnsendtFil | None:
+    """Feltene den ansatte fyller ut for én fil. None til de er gyldige."""
+    st.markdown(f"**{fil.name}**")
+    arbeidsgiver = st.text_input(
+        f"Arbeidsgiver for {fil.name}", key=f"arbeidsgiver {fil.file_id}"
+    ).strip()
+    start_tekst = st.text_input(
+        f"Startdato for {fil.name} (DD.MM.ÅÅÅÅ)", key=f"start {fil.file_id}"
+    ).strip()
+    slutt_tekst = st.text_input(
+        f"Sluttdato for {fil.name} (DD.MM.ÅÅÅÅ). "
+        "La stå tom hvis jobben ikke er avsluttet.",
+        key=f"slutt {fil.file_id}",
+    ).strip()
+    feil = finn_skjemafeil(start_tekst, slutt_tekst)
+    for melding in feil:
+        st.markdown(f"⚠️ {melding}")
+    if feil or not arbeidsgiver or not start_tekst:
+        return None
+    oppgitt = Egenerklaering(
+        arbeidsgiver, tolk_dato(start_tekst), tolk_dato(slutt_tekst)
     )
-    return [(fil.name, fil) for fil in opplastet]
+    return InnsendtFil(fil.name, les_innhold(fil), oppgitt)
+
+
+def vis_kvittering(
+    person: str, fodselsdato: date, innsending: list[InnsendtFil]
+) -> None:
+    """Viser bare det som mangler, aldri avvik mellom egenerklæring og attest."""
+    st.subheader("Kvittering for siste innsending")
+    st.success("✅ Innsendingen er mottatt.")
+    filer = [(f.navn, BytesIO(f.innhold)) for f in innsending]
+    grunnlag = behandle(person, fodselsdato, filer)
+    for fil in innsending:
+        st.markdown(f"**{fil.navn}**")
+        if fil.navn not in grunnlag.dokumenter:
+            st.markdown(
+                "- ⚠️ Vi klarte ikke å lese dette dokumentet. "
+                "Saksbehandleren må lese det manuelt."
+            )
+            continue
+        mangler = finn_mangler(grunnlag.dokumenter[fil.navn], fil.egenerklaering)
+        if mangler:
+            st.markdown("\n".join(f"- ⚠️ {melding}" for melding in mangler))
+        else:
+            st.markdown("Vi fant alt vi trengte i denne attesten.")
+
+
+def vis_ansattside(person: str, fodselsdato: date) -> None:
+    st.header(f"Innsending for {person}")
+    opplastet = st.file_uploader(
+        "Last opp attester (PDF eller bilde)",
+        type=FILTYPER,
+        accept_multiple_files=True,
+        key=f"opplasting {person}",
+    )
+    skjemaer = [skjema_for_fil(fil) for fil in opplastet]
+    like_navn = len({fil.name for fil in opplastet}) < len(opplastet)
+    if like_navn:
+        st.markdown("⚠️ To filer har samme navn. Fjern eller gi nytt navn til én.")
+    klar = bool(skjemaer) and all(skjemaer) and not like_navn
+    if opplastet and not klar:
+        st.caption("Fyll ut arbeidsgiver og startdato for hver fil.")
+    innsendinger = st.session_state.setdefault("innsendinger", {})
+    if st.button("Send inn", disabled=not klar):
+        innsendinger[person] = skjemaer
+    if person in innsendinger:
+        vis_kvittering(person, fodselsdato, innsendinger[person])
+
+
+def velg_filer(
+    person: str,
+) -> tuple[list[tuple[str, object]], dict[str, Egenerklaering]]:
+    """Dokumentene saksbehandleren velger, og egenerklæringene som hører til."""
+    valg = st.radio("Velg dokumenter", [TESTFILER, INNSENDT, EGNE_FILER])
+    if valg == TESTFILER:
+        fornavn = person.split()[0].lower()
+        stier = sorted(TESTATTESTMAPPE.glob(f"{fornavn}_*"))
+        filer = [(sti.name, sti) for sti in stier if sti.suffix in (".pdf", ".jpg")]
+        return filer, les_testerklaeringer()
+    if valg == INNSENDT:
+        innsending = st.session_state.get("innsendinger", {}).get(person, [])
+        filer = [(f.navn, BytesIO(f.innhold)) for f in innsending]
+        return filer, {f.navn: f.egenerklaering for f in innsending}
+    opplastet = st.file_uploader(
+        "Last opp PDF-er eller bilder", type=FILTYPER, accept_multiple_files=True
+    )
+    return [(fil.name, fil) for fil in opplastet], {}
 
 
 def vis_dato(dato: date | None) -> str:
@@ -84,6 +190,28 @@ def vis_flagg(flagg: list[Flagg]) -> None:
         st.markdown("\n".join(f"- ⚠️ {melding}" for melding in meldinger))
 
 
+def vis_egenerklaering(
+    oppgitt: Egenerklaering, felt: dict[str, Felt] | None
+) -> None:
+    """Det den ansatte oppga, ved siden av det som ble funnet i attesten."""
+    oppgitte = {
+        "arbeidsgiver": oppgitt.arbeidsgiver,
+        "startdato": vis_dato(oppgitt.start),
+        "sluttdato": vis_dato(oppgitt.slutt) if oppgitt.slutt else "Ikke oppgitt",
+    }
+    rader = [
+        {
+            "Opplysning": navn.capitalize(),
+            "Oppgitt av den ansatte": verdi,
+            "Funnet i attesten": (felt[navn].verdi or "Ikke funnet")
+            if felt
+            else "Ikke lest",
+        }
+        for navn, verdi in oppgitte.items()
+    ]
+    st.table(rader, hide_index=True)
+
+
 def vis_felt(felt: dict[str, Felt]) -> None:
     rader = [
         {
@@ -110,7 +238,9 @@ def vis_dokument(navn: str, innhold: bytes) -> None:
 
 
 def vis_dokumenter(
-    filer: list[tuple[str, object]], grunnlag: Beslutningsgrunnlag
+    filer: list[tuple[str, object]],
+    grunnlag: Beslutningsgrunnlag,
+    egenerklaeringer: dict[str, Egenerklaering],
 ) -> None:
     st.subheader("Dokumenter")
     for nummer, (navn, kilde) in enumerate(filer):
@@ -128,8 +258,11 @@ def vis_dokumenter(
                     on_click="ignore",
                 )
             with feltkolonne:
-                if navn in grunnlag.dokumenter:
-                    vis_felt(grunnlag.dokumenter[navn])
+                felt = grunnlag.dokumenter.get(navn)
+                if navn in egenerklaeringer:
+                    vis_egenerklaering(egenerklaeringer[navn], felt)
+                if felt:
+                    vis_felt(felt)
                 else:
                     st.write("Ingen felt er hentet ut. Se flaggene.")
 
@@ -162,31 +295,56 @@ def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
         st.success(f"✅ Beslutning for {grunnlag.person}: {beslutning}")
 
 
+def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
+    st.write(f"Fødselsdato: {vis_dato(fodselsdato)} (fra HR-systemet)")
+    filer, egenerklaeringer = velg_filer(person)
+    bruk_ki = st.toggle("Bruk KI (Foundry)", value=True)
+    if not filer:
+        st.info(
+            f"Ingen filer for {person}. "
+            "Last opp en fil, eller vent på innsending fra den ansatte."
+        )
+        return
+    grunnlag = behandle(person, fodselsdato, filer, bruk_ki, egenerklaeringer)
+    filnavn = [navn for navn, _ in filer]
+
+    vis_forslag(filnavn, grunnlag)
+    vis_perioder(grunnlag.perioder)
+    vis_flagg(grunnlag.flagg)
+    vis_dokumenter(filer, grunnlag, egenerklaeringer)
+    # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
+    filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
+    vis_beslutning(grunnlag, f"{person} {filid} {bruk_ki}")
+
+
+def velg_bruker(personer: list[str]) -> str:
+    """Demoinnlogging i sidemenyen. Gir navnet på en ansatt, eller saksbehandler."""
+    bruker = st.sidebar.selectbox(
+        "Logget inn som (demo)",
+        [*personer, SAKSBEHANDLER],
+        format_func=lambda valg: valg
+        if valg == SAKSBEHANDLER
+        else f"{valg} (ansatt)",
+    )
+    st.sidebar.write(
+        "I drift logger brukeren inn med kommunens innlogging. "
+        "Ansatte ser bare sin egen sak."
+    )
+    return bruker
+
+
 def main() -> None:
     st.set_page_config(page_title="Lønnsansiennitet")
     st.title("Lønnsansiennitet")
     st.write("Demo med fiktive data. Systemet foreslår, saksbehandleren bestemmer.")
 
     fodselsdatoer = les_fodselsdatoer()
-    person = st.selectbox("Velg person", list(fodselsdatoer))
-    fodselsdato = fodselsdatoer[person]
-    st.write(f"Fødselsdato: {vis_dato(fodselsdato)} (fra HR-systemet)")
-
-    filer = velg_filer(person)
-    bruk_ki = st.toggle("Bruk KI (Foundry)", value=True)
-    if not filer:
-        st.info("Last opp minst én fil for å få et forslag.")
-        return
-    grunnlag = behandle(person, fodselsdato, filer, bruk_ki)
-    filnavn = [navn for navn, _ in filer]
-
-    vis_forslag(filnavn, grunnlag)
-    vis_perioder(grunnlag.perioder)
-    vis_flagg(grunnlag.flagg)
-    vis_dokumenter(filer, grunnlag)
-    # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
-    filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
-    vis_beslutning(grunnlag, f"{person} {filid} {bruk_ki}")
+    bruker = velg_bruker(list(fodselsdatoer))
+    if bruker == SAKSBEHANDLER:
+        sak = st.selectbox("Velg sak", list(fodselsdatoer))
+        vis_saksbehandlerside(sak, fodselsdatoer[sak])
+    else:
+        vis_ansattside(bruker, fodselsdatoer[bruker])
 
 
 main()

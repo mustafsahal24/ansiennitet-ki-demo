@@ -28,6 +28,24 @@ class Periode:
 
 
 @dataclass
+class Egenerklaering:
+    """Det den ansatte selv oppgir om et arbeidsforhold. Brukes bare til kontroll."""
+
+    arbeidsgiver: str
+    start: date
+    slutt: date | None
+
+
+@dataclass
+class InnsendtFil:
+    """Én fil den ansatte har sendt inn, med egenerklæringen."""
+
+    navn: str
+    innhold: bytes
+    egenerklaering: Egenerklaering
+
+
+@dataclass
 class Flagg:
     """Noe saksbehandleren må se på og vurdere manuelt."""
 

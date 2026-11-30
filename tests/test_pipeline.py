@@ -4,7 +4,7 @@ import pytest
 
 from ansiennitet import uthenting
 from ansiennitet.models import Flagg
-from ansiennitet.pipeline import behandle, les_fodselsdatoer
+from ansiennitet.pipeline import behandle, les_fodselsdatoer, les_testerklaeringer
 
 ATTESTER = Path(__file__).parent.parent / "data" / "testattester"
 
@@ -12,7 +12,8 @@ ATTESTER = Path(__file__).parent.parent / "data" / "testattester"
 def behandle_testattester(person, bruk_ki):
     fornavn = person.split()[0].lower()
     filer = [(sti.name, sti) for sti in sorted(ATTESTER.glob(f"{fornavn}_*"))]
-    return behandle(person, les_fodselsdatoer()[person], filer, bruk_ki)
+    fodselsdato = les_fodselsdatoer()[person]
+    return behandle(person, fodselsdato, filer, bruk_ki, les_testerklaeringer())
 
 
 @pytest.fixture
@@ -39,6 +40,12 @@ def test_maaneder_uten_ki(person, maaneder):
 )
 def test_maaneder_med_ki(uten_nett, person, maaneder):
     assert behandle_testattester(person, bruk_ki=True).maaneder == maaneder
+
+
+def test_sara_faar_avviksflagg(uten_nett):
+    flagg = behandle_testattester("Sara Testesen", bruk_ki=True).flagg
+    melding = "Den ansatte oppga startdato 06.2023, attesten sier 09.2023"
+    assert flagg == [Flagg("sara_13.pdf", melding)]
 
 
 @pytest.mark.parametrize(

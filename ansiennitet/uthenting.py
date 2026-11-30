@@ -5,6 +5,7 @@ import json
 import os
 import re
 from datetime import date
+from functools import cache
 from pathlib import Path
 
 from azure.ai.contentunderstanding import ContentUnderstandingClient
@@ -32,9 +33,17 @@ def hent_felt_regelbasert(tekst: str) -> dict[str, Felt]:
     return {navn: _finn_felt(tekst, LEDETEKSTER[navn]) for navn in FELTNAVN}
 
 
-def hent_felt_foundry(filnavn: str, innhold: bytes) -> dict[str, Felt]:
-    """Henter alle feltene i FELTNAVN fra et dokument med Foundry."""
-    svar = _hent_svar(filnavn, innhold)
+def hent_felt_foundry(
+    filnavn: str, innhold: bytes, lagre_paa_disk: bool = False
+) -> dict[str, Felt]:
+    """Henter alle feltene i FELTNAVN fra et dokument med Foundry.
+
+    Bare testattester skal lagres på disk. Andre svar huskes kun i minnet.
+    """
+    if lagre_paa_disk:
+        svar = _hent_svar_fra_disk(filnavn, innhold)
+    else:
+        svar = _hent_svar_fra_minnet(innhold)
     funnet = svar["result"]["contents"][0].get("fields", {})
     return {navn: _tolk_foundry_felt(funnet.get(navn, {})) for navn in FELTNAVN}
 
@@ -46,7 +55,13 @@ def _finn_felt(tekst: str, ledetekst: str) -> Felt:
     return Felt(verdi=treff[1].strip(), sikkerhet=1.0, kilde=treff[0].strip())
 
 
-def _hent_svar(filnavn: str, innhold: bytes) -> dict:
+@cache
+def _hent_svar_fra_minnet(innhold: bytes) -> dict:
+    """Samme innhold sendes bare én gang så lenge programmet kjører."""
+    return _kall_foundry(innhold)
+
+
+def _hent_svar_fra_disk(filnavn: str, innhold: bytes) -> dict:
     """Bruker det lagrede svaret for dokumentet, eller henter og lagrer et nytt."""
     kontrollsum = hashlib.sha256(innhold).hexdigest()[:8]
     sti = SVARMAPPE / f"{filnavn}_{kontrollsum}.json"

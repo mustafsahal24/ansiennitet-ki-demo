@@ -4,7 +4,7 @@ import re
 from datetime import date, datetime, timedelta
 from itertools import combinations
 
-from ansiennitet.models import FELTNAVN, Felt, Flagg, Periode
+from ansiennitet.models import FELTNAVN, Egenerklaering, Felt, Flagg, Periode
 
 # Felt med lavere sikkerhet enn dette flagges.
 # Deltid teller foreløpig fullt ut, fordi regelen må avklares med kommunen.
@@ -58,6 +58,38 @@ def sjekk_navn(fil: str, felt: dict[str, Felt], person: str) -> list[Flagg]:
     return [Flagg(fil, f"Navnet i dokumentet ({navn}) er ikke likt {person}")]
 
 
+def sammenlign_egenerklaering(
+    fil: str, felt: dict[str, Felt], oppgitt: Egenerklaering
+) -> list[Flagg]:
+    """Flagger avvik mellom datoene den ansatte oppga og attesten. Dag teller ikke."""
+    start = _maaned(tolk_dato(felt["startdato"].verdi))
+    slutt = _maaned(tolk_dato(felt["sluttdato"].verdi))
+    oppgitt_start, oppgitt_slutt = _maaned(oppgitt.start), _maaned(oppgitt.slutt)
+    meldinger = []
+    # Mangler startdatoen i attesten, er det allerede flagget.
+    if start and start != oppgitt_start:
+        meldinger.append(
+            f"Den ansatte oppga startdato {oppgitt_start}, attesten sier {start}"
+        )
+    if oppgitt_slutt != slutt:
+        meldinger.append(_beskriv_sluttavvik(oppgitt_slutt, slutt))
+    return [Flagg(fil, melding) for melding in meldinger]
+
+
+def finn_mangler(felt: dict[str, Felt], oppgitt: Egenerklaering) -> list[str]:
+    """Det den ansatte får vite mangler eller ikke kunne leses i attesten."""
+    meldinger = []
+    for navn in FELTNAVN:
+        verdi = felt[navn].verdi
+        # Uten sluttdato fra den ansatte pågår jobben, så den trenger ikke å stå.
+        if verdi is None and not (navn == "sluttdato" and oppgitt.slutt is None):
+            ingen = "ikke noe" if navn == "navn" else "ingen"
+            meldinger.append(f"Vi fant {ingen} {navn} i denne attesten")
+        elif verdi is not None and not _kan_tolkes(navn, verdi):
+            meldinger.append(f"Vi klarte ikke å lese {navn} i denne attesten")
+    return meldinger
+
+
 def finn_overlapp(perioder: list[Periode]) -> list[Flagg]:
     """Flagger par som overlapper, eller har samme arbeidsgiver og ulik start."""
     flagg = []
@@ -100,11 +132,32 @@ def _sjekk_felt(felt: dict[str, Felt]) -> list[str]:
             continue
         if felt[navn].sikkerhet < TERSKEL:
             meldinger.append(f"{visningsnavn} er usikker")
-        if navn in DATOFELT and tolk_dato(verdi) is None:
-            meldinger.append(f"{visningsnavn} er ugyldig")
-        if navn == "stillingsprosent" and _tolk_prosent(verdi) is None:
-            meldinger.append("Kunne ikke lese stillingsprosent")
+        if not _kan_tolkes(navn, verdi):
+            if navn in DATOFELT:
+                meldinger.append(f"{visningsnavn} er ugyldig")
+            else:
+                meldinger.append("Kunne ikke lese stillingsprosent")
     return meldinger
+
+
+def _kan_tolkes(navn: str, verdi: str) -> bool:
+    if navn in DATOFELT:
+        return tolk_dato(verdi) is not None
+    if navn == "stillingsprosent":
+        return _tolk_prosent(verdi) is not None
+    return True
+
+
+def _maaned(dato: date | None) -> str | None:
+    return f"{dato:%m.%Y}" if dato else None
+
+
+def _beskriv_sluttavvik(oppgitt: str | None, funnet: str | None) -> str:
+    if oppgitt is None:
+        return f"Den ansatte oppga ingen sluttdato, attesten sier {funnet}"
+    if funnet is None:
+        return f"Den ansatte oppga sluttdato {oppgitt}, men attesten har ingen"
+    return f"Den ansatte oppga sluttdato {oppgitt}, attesten sier {funnet}"
 
 
 def _finn_datofeil(start: date | None, slutt: date | None) -> list[str]:

@@ -1,10 +1,12 @@
 from datetime import date
 
-from ansiennitet.models import Felt, Periode
+from ansiennitet.models import Egenerklaering, Felt, Periode
 from ansiennitet.regler import (
+    finn_mangler,
     finn_overlapp,
     lag_periode,
     regn_maaneder,
+    sammenlign_egenerklaering,
     sjekk_navn,
     tolk_dato,
 )
@@ -220,3 +222,76 @@ def test_overlapp_telles_bare_en_gang():
         periode(date(2019, 2, 1), date(2019, 3, 31)),
     ]
     assert regn_maaneder(perioder) == 18
+
+
+def avvik(start="01.09.2019", slutt="30.06.2021", oppgitt_slutt=date(2021, 6, 30)):
+    """Sammenligner attestdatoene med en ansatt som oppga september 2019 som start."""
+    felt = {"startdato": Felt(start, 1.0), "sluttdato": Felt(slutt, 1.0)}
+    oppgitt = Egenerklaering("Lia AS", date(2019, 9, 1), oppgitt_slutt)
+    return [f.melding for f in sammenlign_egenerklaering("a.pdf", felt, oppgitt)]
+
+
+def test_ingen_avvik():
+    assert avvik() == []
+
+
+def test_samme_maaned_med_ulik_dag_gir_ikke_flagg():
+    assert avvik(start="15.09.2019", slutt="01.06.2021") == []
+
+
+def test_avvik_i_startdato():
+    assert avvik(start="01.06.2019") == [
+        "Den ansatte oppga startdato 09.2019, attesten sier 06.2019"
+    ]
+
+
+def test_avvik_i_sluttdato():
+    assert avvik(slutt="30.06.2022") == [
+        "Den ansatte oppga sluttdato 06.2021, attesten sier 06.2022"
+    ]
+
+
+def test_sluttdato_bare_fra_den_ansatte():
+    assert avvik(slutt=None) == [
+        "Den ansatte oppga sluttdato 06.2021, men attesten har ingen"
+    ]
+
+
+def test_sluttdato_bare_i_attesten():
+    assert avvik(oppgitt_slutt=None) == [
+        "Den ansatte oppga ingen sluttdato, attesten sier 06.2021"
+    ]
+
+
+def mangler(oppgitt_slutt, **endringer):
+    """Mangler i en attest uten sluttdato, med endringene i argumentene."""
+    verdier = {
+        "navn": "Kari Nordmann",
+        "arbeidsgiver": "Lia AS",
+        "startdato": "01.09.2019",
+        "sluttdato": None,
+        "stillingsprosent": "60",
+    } | endringer
+    felt = {navn: Felt(verdi, 1.0) for navn, verdi in verdier.items()}
+    oppgitt = Egenerklaering("Lia AS", date(2019, 9, 1), oppgitt_slutt)
+    return finn_mangler(felt, oppgitt)
+
+
+def test_manglende_sluttdato_meldes_naar_den_ansatte_oppga_en():
+    assert mangler(date(2021, 6, 30)) == [
+        "Vi fant ingen sluttdato i denne attesten"
+    ]
+
+
+def test_manglende_sluttdato_meldes_ikke_for_paagaaende_jobb():
+    assert mangler(None) == []
+
+
+def test_mangler_viser_ikke_avvik():
+    assert mangler(None, startdato="01.01.2000", sluttdato="30.06.2021") == []
+
+
+def test_ulesbar_verdi_meldes():
+    assert mangler(None, startdato="1. mars 2013") == [
+        "Vi klarte ikke å lese startdato i denne attesten"
+    ]

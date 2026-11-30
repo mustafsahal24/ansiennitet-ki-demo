@@ -328,6 +328,10 @@ DOKUMENTER = [
 ]
 
 
+# Egenerklæringene følger fasiten, bortsett fra disse bevisste avvikene.
+EGENERKLAERINGSAVVIK = {"sara_13.pdf": {"startdato": "2023-06-01"}}
+
+
 def tegn_vannmerke(c: canvas.Canvas, bredde: float, hoyde: float) -> None:
     """Lyst, skrått vannmerke på midten av siden."""
     c.saveState()
@@ -517,6 +521,17 @@ def lag_bildedokument(dok: dict) -> None:
     c.save()
 
 
+def lag_egenerklaering(dok: dict) -> dict:
+    """Det den ansatte oppgir om attesten."""
+    felt = ("arbeidsgiver", "startdato", "sluttdato")
+    oppgitt = {navn: dok["fasit"][navn] for navn in felt}
+    return oppgitt | EGENERKLAERINGSAVVIK.get(dok["fil"], {})
+
+
+def skriv_json(sti: Path, data: dict) -> None:
+    sti.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def main() -> None:
     for dok in DOKUMENTER:
         if "effekt" in dok:
@@ -526,18 +541,17 @@ def main() -> None:
 
     data_mappe = UT_MAPPE.parent
     fasit = {dok["fil"]: dok["fasit"] for dok in DOKUMENTER}
-    (data_mappe / "fasit.json").write_text(
-        json.dumps(fasit, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    (data_mappe / "hr_fiktiv.json").write_text(
-        json.dumps(HR_FIKTIV, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    erklaeringer = {dok["fil"]: lag_egenerklaering(dok) for dok in DOKUMENTER}
+    skriv_json(data_mappe / "fasit.json", fasit)
+    skriv_json(data_mappe / "hr_fiktiv.json", HR_FIKTIV)
+    skriv_json(data_mappe / "egenerklaeringer_test.json", erklaeringer)
 
     print("Laget filer:")
     for dok in DOKUMENTER:
         print(f"  {UT_MAPPE / dok['fil']}")
     print(f"  {data_mappe / 'fasit.json'}")
     print(f"  {data_mappe / 'hr_fiktiv.json'}")
+    print(f"  {data_mappe / 'egenerklaeringer_test.json'}")
 
 
 if __name__ == "__main__":

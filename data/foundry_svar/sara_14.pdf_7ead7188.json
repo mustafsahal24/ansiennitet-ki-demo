@@ -1,0 +1,166 @@
+{
+  "id": "646f2691-6d12-4cdd-bcf3-dbfcee7f09e0",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:56Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Butikken Midtbyen\nTorggata 15, 2317 Hamar\n\n\n# ATTEST\n\nNavn: Sara Testesen\nArbeidsgiver: Butikken Midtbyen\nStilling: butikkmedarbeider\nStillingsprosent: 50 %\nAnsatt fra: 01.11.2025\n\nAnsatt til: 31.10.2026\n\nSara har jobbet med kasse, varepåfylling og kundeservice.\n\nHamar, 05.11.2026\n\n[STEMPEL]\n\nSignatur\nJonas Lien\nbutikksjef\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Sara Testesen",
+            "spans": [
+              {
+                "offset": 54,
+                "length": 19
+              },
+              {
+                "offset": 74,
+                "length": 31
+              },
+              {
+                "offset": 106,
+                "length": 27
+              },
+              {
+                "offset": 134,
+                "length": 22
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.909,
+            "source": "D(1,0.8000,1.6164,2.3025,1.6201,2.3020,1.8166,0.7995,1.8129);D(1,0.8060,1.8578,3.0531,1.8631,3.0526,2.0755,0.8055,2.0702);D(1,0.8062,2.1216,2.6551,2.1099,2.6564,2.3185,0.8075,2.3302);D(1,0.8085,2.3653,2.3263,2.3661,2.3262,2.5747,0.8084,2.5739);D(1,0.8045,2.6156,2.3525,2.6138,2.3527,2.8126,0.8047,2.8144)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Butikken Midtbyen",
+            "spans": [
+              {
+                "offset": 54,
+                "length": 19
+              },
+              {
+                "offset": 74,
+                "length": 31
+              },
+              {
+                "offset": 106,
+                "length": 27
+              },
+              {
+                "offset": 134,
+                "length": 22
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.877,
+            "source": "D(1,0.8000,1.6164,2.3025,1.6201,2.3020,1.8166,0.7995,1.8129);D(1,0.8060,1.8578,3.0531,1.8631,3.0526,2.0755,0.8055,2.0702);D(1,0.8062,2.1216,2.6551,2.1099,2.6564,2.3185,0.8075,2.3302);D(1,0.8085,2.3653,2.3263,2.3661,2.3262,2.5747,0.8084,2.5739);D(1,0.8045,2.6156,2.3525,2.6138,2.3527,2.8126,0.8047,2.8144)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2025-11-01",
+            "spans": [
+              {
+                "offset": 54,
+                "length": 19
+              },
+              {
+                "offset": 74,
+                "length": 31
+              },
+              {
+                "offset": 106,
+                "length": 27
+              },
+              {
+                "offset": 134,
+                "length": 22
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.904,
+            "source": "D(1,0.8000,1.6164,2.3025,1.6201,2.3020,1.8166,0.7995,1.8129);D(1,0.8060,1.8578,3.0531,1.8631,3.0526,2.0755,0.8055,2.0702);D(1,0.8062,2.1216,2.6551,2.1099,2.6564,2.3185,0.8075,2.3302);D(1,0.8085,2.3653,2.3263,2.3661,2.3262,2.5747,0.8084,2.5739);D(1,0.8045,2.6156,2.3525,2.6138,2.3527,2.8126,0.8047,2.8144)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2026-10-31",
+            "spans": [
+              {
+                "offset": 181,
+                "length": 22
+              }
+            ],
+            "confidence": 0.897,
+            "source": "D(1,0.8030,2.8561,2.2781,2.8581,2.2778,3.0570,0.8027,3.0550)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 50,
+            "spans": [
+              {
+                "offset": 54,
+                "length": 19
+              },
+              {
+                "offset": 74,
+                "length": 31
+              },
+              {
+                "offset": 106,
+                "length": 27
+              },
+              {
+                "offset": 134,
+                "length": 22
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.849,
+            "source": "D(1,0.8000,1.6164,2.3025,1.6201,2.3020,1.8166,0.7995,1.8129);D(1,0.8060,1.8578,3.0531,1.8631,3.0526,2.0755,0.8055,2.0702);D(1,0.8062,2.1216,2.6551,2.1099,2.6564,2.3185,0.8075,2.3302);D(1,0.8085,2.3653,2.3263,2.3661,2.3262,2.5747,0.8084,2.5739);D(1,0.8045,2.6156,2.3525,2.6138,2.3527,2.8126,0.8047,2.8144)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": 0,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3744,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 182
+    }
+  }
+}

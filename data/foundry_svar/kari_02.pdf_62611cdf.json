@@ -1,0 +1,157 @@
+{
+  "id": "6850d58d-49a8-43a2-aef0-e9d47eb6b585",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:06Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "<!-- PageHeader: Nærbutikken Lia AS Liaveien 12, 2040 Lillestrøm -->\n\n\n# ATTEST\n\nNavn: Kari Nordmann\nArbeidsgiver: Nærbutikken Lia AS\nStilling: butikkmedarbeider\nPeriode: 01.09.2019 - 30.06.2021\n\nStillingsandel: 60 %\n\nKari jobbet i butikken med varemottak og kundeservice.\n\nLillestrøm, 05.07.2021\n\n\n## [STEMPEL]\n\nSignatur\nPer Lia\nbutikkleder\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Kari Nordmann",
+            "spans": [
+              {
+                "offset": 81,
+                "length": 19
+              },
+              {
+                "offset": 101,
+                "length": 32
+              },
+              {
+                "offset": 134,
+                "length": 27
+              },
+              {
+                "offset": 162,
+                "length": 32
+              }
+            ],
+            "confidence": 0.92,
+            "source": "D(1,0.8186,1.6412,2.3020,1.6412,2.3020,1.8022,0.8186,1.8022);D(1,0.8186,1.8846,3.1292,1.8779,3.1297,2.0551,0.8191,2.0618);D(1,0.8222,2.1324,2.6332,2.1359,2.6329,2.3172,0.8219,2.3137);D(1,0.8232,2.3913,3.1070,2.3845,3.1075,2.5522,0.8237,2.5590)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Nærbutikken Lia AS",
+            "spans": [
+              {
+                "offset": 17,
+                "length": 18
+              },
+              {
+                "offset": 36,
+                "length": 28
+              },
+              {
+                "offset": 81,
+                "length": 19
+              },
+              {
+                "offset": 101,
+                "length": 32
+              },
+              {
+                "offset": 134,
+                "length": 27
+              },
+              {
+                "offset": 162,
+                "length": 32
+              }
+            ],
+            "confidence": 0.892,
+            "source": "D(1,0.8216,0.5383,2.5522,0.5297,2.5531,0.7167,0.8225,0.7253);D(1,0.8171,0.7714,2.4049,0.7698,2.4051,0.9156,0.8173,0.9173);D(1,0.8186,1.6412,2.3020,1.6412,2.3020,1.8022,0.8186,1.8022);D(1,0.8186,1.8846,3.1292,1.8779,3.1297,2.0551,0.8191,2.0618);D(1,0.8222,2.1324,2.6332,2.1359,2.6329,2.3172,0.8219,2.3137);D(1,0.8232,2.3913,3.1070,2.3845,3.1075,2.5522,0.8237,2.5590)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2019-09-01",
+            "spans": [
+              {
+                "offset": 81,
+                "length": 19
+              },
+              {
+                "offset": 101,
+                "length": 32
+              },
+              {
+                "offset": 134,
+                "length": 27
+              },
+              {
+                "offset": 162,
+                "length": 32
+              }
+            ],
+            "confidence": 0.909,
+            "source": "D(1,0.8186,1.6412,2.3020,1.6412,2.3020,1.8022,0.8186,1.8022);D(1,0.8186,1.8846,3.1292,1.8779,3.1297,2.0551,0.8191,2.0618);D(1,0.8222,2.1324,2.6332,2.1359,2.6329,2.3172,0.8219,2.3137);D(1,0.8232,2.3913,3.1070,2.3845,3.1075,2.5522,0.8237,2.5590)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2021-06-30",
+            "spans": [
+              {
+                "offset": 81,
+                "length": 19
+              },
+              {
+                "offset": 101,
+                "length": 32
+              },
+              {
+                "offset": 134,
+                "length": 27
+              },
+              {
+                "offset": 162,
+                "length": 32
+              }
+            ],
+            "confidence": 0.909,
+            "source": "D(1,0.8186,1.6412,2.3020,1.6412,2.3020,1.8022,0.8186,1.8022);D(1,0.8186,1.8846,3.1292,1.8779,3.1297,2.0551,0.8191,2.0618);D(1,0.8222,2.1324,2.6332,2.1359,2.6329,2.3172,0.8219,2.3137);D(1,0.8232,2.3913,3.1070,2.3845,3.1075,2.5522,0.8237,2.5590)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 60,
+            "spans": [
+              {
+                "offset": 196,
+                "length": 20
+              }
+            ],
+            "confidence": 0.653,
+            "source": "D(1,0.8196,2.6388,2.1648,2.6375,2.1650,2.8169,0.8198,2.8182)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": -0.0638,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3737,
+      "gpt-4.1-output": 184
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "id": "74c8979f-0d42-40ef-b04c-49c1f2d1dfa2",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:51Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Example Books Ltd\n221 Charing Cross Road, London WC2H 0EB, United Kingdom\n\n\n# REFERENCE LETTER\n\nReference Letter\n\nThis is to confirm that Sara Testesen was employed at Example Books Ltd, London, as a\nSales Assistant from 1 September 2023 to 31 August 2024, full-time (100%).\n\nLondon, 5 September 2024\n\n[STEMPEL]\n\nSignatur\nJames Carter\nStore Manager\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Sara Testesen",
+            "spans": [
+              {
+                "offset": 114,
+                "length": 85
+              },
+              {
+                "offset": 200,
+                "length": 74
+              }
+            ],
+            "confidence": 0.877,
+            "source": "D(1,0.8216,2.0579,6.2907,2.0590,6.2907,2.2290,0.8216,2.2279);D(1,0.8227,2.2503,5.5241,2.2487,5.5242,2.4225,0.8228,2.4241)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Example Books Ltd",
+            "spans": [
+              {
+                "offset": 0,
+                "length": 17
+              },
+              {
+                "offset": 18,
+                "length": 55
+              },
+              {
+                "offset": 114,
+                "length": 85
+              },
+              {
+                "offset": 200,
+                "length": 74
+              }
+            ],
+            "confidence": 0.859,
+            "source": "D(1,0.8216,0.5379,2.5159,0.5327,2.5165,0.7375,0.8222,0.7427);D(1,0.8156,0.7644,4.3337,0.7644,4.3337,0.9280,0.8156,0.9280);D(1,0.8216,2.0579,6.2907,2.0590,6.2907,2.2290,0.8216,2.2279);D(1,0.8227,2.2503,5.5241,2.2487,5.5242,2.4225,0.8228,2.4241)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2023-09-01",
+            "spans": [
+              {
+                "offset": 114,
+                "length": 85
+              },
+              {
+                "offset": 200,
+                "length": 74
+              }
+            ],
+            "confidence": 0.884,
+            "source": "D(1,0.8216,2.0579,6.2907,2.0590,6.2907,2.2290,0.8216,2.2279);D(1,0.8227,2.2503,5.5241,2.2487,5.5242,2.4225,0.8228,2.4241)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2024-08-31",
+            "spans": [
+              {
+                "offset": 114,
+                "length": 85
+              },
+              {
+                "offset": 200,
+                "length": 74
+              }
+            ],
+            "confidence": 0.842,
+            "source": "D(1,0.8216,2.0579,6.2907,2.0590,6.2907,2.2290,0.8216,2.2279);D(1,0.8227,2.2503,5.5241,2.2487,5.5242,2.4225,0.8228,2.4241)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 100,
+            "spans": [
+              {
+                "offset": 114,
+                "length": 85
+              },
+              {
+                "offset": 200,
+                "length": 74
+              }
+            ],
+            "confidence": 0.892,
+            "source": "D(1,0.8216,2.0579,6.2907,2.0590,6.2907,2.2290,0.8216,2.2279);D(1,0.8227,2.2503,5.5241,2.2487,5.5242,2.4225,0.8228,2.4241)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": -0.0008,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3690,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 161
+    }
+  }
+}

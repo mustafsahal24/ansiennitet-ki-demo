@@ -99,7 +99,8 @@ def vis_felt(felt: dict[str, Felt]) -> None:
 def vis_dokumenter(filnavn: list[str], grunnlag: Beslutningsgrunnlag) -> None:
     st.subheader("Dokumenter")
     for navn in filnavn:
-        with st.expander(navn):
+        lest_med = grunnlag.metode.get(navn, "Ikke lest")
+        with st.expander(f"{navn} (Lest med: {lest_med})"):
             if navn in grunnlag.dokumenter:
                 vis_felt(grunnlag.dokumenter[navn])
             else:
@@ -145,10 +146,11 @@ def main() -> None:
     st.write(f"Fødselsdato: {vis_dato(fodselsdato)} (fra HR-systemet)")
 
     filer = velg_filer(person)
+    bruk_ki = st.toggle("Bruk KI (Foundry)", value=True)
     if not filer:
         st.info("Last opp minst én fil for å få et forslag.")
         return
-    grunnlag = behandle(person, fodselsdato, filer)
+    grunnlag = behandle(person, fodselsdato, filer, bruk_ki)
     filnavn = [navn for navn, _ in filer]
 
     vis_forslag(filnavn, grunnlag)
@@ -157,7 +159,7 @@ def main() -> None:
     vis_dokumenter(filnavn, grunnlag)
     # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
     filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
-    vis_beslutning(grunnlag, f"{person} {filid}")
+    vis_beslutning(grunnlag, f"{person} {filid} {bruk_ki}")
 
 
 main()

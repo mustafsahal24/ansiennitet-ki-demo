@@ -1,0 +1,130 @@
+{
+  "id": "0d823e57-79db-431a-8065-7f1e8f386fb2",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:29Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "<!-- PageHeader: Lagerhuset Øst AS Lagerveien 8, 1400 Ski -->\n\n\n# ATTEST\n\nDette bekrefter at Ola Nordmann var ansatt hos Lagerhuset Øst AS fra 1. mars 2013 til\n31. desember 2015, i 100 % stilling som lagermedarbeider.\n\nSki, 08.01.2016\n\n[STEMPEL]\n\nSignatur\nTone Berg\nlagerleder\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Ola Nordmann",
+            "spans": [
+              {
+                "offset": 74,
+                "length": 85
+              },
+              {
+                "offset": 160,
+                "length": 57
+              }
+            ],
+            "confidence": 0.879,
+            "source": "D(1,0.8196,1.8116,6.1616,1.8092,6.1617,1.9784,0.8197,1.9808);D(1,0.8196,2.0047,4.4589,2.0066,4.4588,2.1784,0.8195,2.1765)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Lagerhuset Øst AS",
+            "spans": [
+              {
+                "offset": 17,
+                "length": 17
+              },
+              {
+                "offset": 35,
+                "length": 22
+              },
+              {
+                "offset": 74,
+                "length": 85
+              },
+              {
+                "offset": 160,
+                "length": 57
+              }
+            ],
+            "confidence": 0.875,
+            "source": "D(1,0.8153,0.5395,2.4633,0.5213,2.4656,0.7293,0.8176,0.7476);D(1,0.8166,0.7729,2.1184,0.7678,2.1190,0.9223,0.8172,0.9274);D(1,0.8196,1.8116,6.1616,1.8092,6.1617,1.9784,0.8197,1.9808);D(1,0.8196,2.0047,4.4589,2.0066,4.4588,2.1784,0.8195,2.1765)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2013-03-01",
+            "spans": [
+              {
+                "offset": 74,
+                "length": 85
+              },
+              {
+                "offset": 160,
+                "length": 57
+              }
+            ],
+            "confidence": 0.875,
+            "source": "D(1,0.8196,1.8116,6.1616,1.8092,6.1617,1.9784,0.8197,1.9808);D(1,0.8196,2.0047,4.4589,2.0066,4.4588,2.1784,0.8195,2.1765)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2015-12-31",
+            "spans": [
+              {
+                "offset": 74,
+                "length": 85
+              },
+              {
+                "offset": 160,
+                "length": 57
+              }
+            ],
+            "confidence": 0.874,
+            "source": "D(1,0.8196,1.8116,6.1616,1.8092,6.1617,1.9784,0.8197,1.9808);D(1,0.8196,2.0047,4.4589,2.0066,4.4588,2.1784,0.8195,2.1765)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 100,
+            "spans": [
+              {
+                "offset": 74,
+                "length": 85
+              },
+              {
+                "offset": 160,
+                "length": 57
+              }
+            ],
+            "confidence": 0.878,
+            "source": "D(1,0.8196,1.8116,6.1616,1.8092,6.1617,1.9784,0.8197,1.9808);D(1,0.8196,2.0047,4.4589,2.0066,4.4588,2.1784,0.8195,2.1765)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": 0,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3691,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 168
+    }
+  }
+}

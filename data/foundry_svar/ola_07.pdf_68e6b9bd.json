@@ -1,0 +1,166 @@
+{
+  "id": "a5745c20-459f-4fc6-949c-b3d3b10cafb6",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:33Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "<!-- PageHeader: Renhold Vest AS Vestveien 22, 5000 Bergen -->\n\n\n# ATTEST\n\nNavn: Ola Nordmann\nArbeidsgiver: Renhold Vest AS\nStilling: renholder\nStillingsprosent: 50 %\nAnsatt fra: 01.01.2016\n\nOla utfører renholdsoppgaver med høy kvalitet og stabilitet.\n\nBergen, 15.01.2016\n\n[STEMPEL]\n\nSignatur\nHassan Ali\ndriftsleder\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Ola Nordmann",
+            "spans": [
+              {
+                "offset": 75,
+                "length": 18
+              },
+              {
+                "offset": 94,
+                "length": 29
+              },
+              {
+                "offset": 124,
+                "length": 19
+              },
+              {
+                "offset": 144,
+                "length": 22
+              },
+              {
+                "offset": 167,
+                "length": 22
+              }
+            ],
+            "confidence": 0.918,
+            "source": "D(1,0.8186,1.6403,2.2739,1.6412,2.2738,1.8033,0.8185,1.8024);D(1,0.8186,1.8860,2.9355,1.8803,2.9360,2.0563,0.8191,2.0620);D(1,0.8206,2.1377,2.0206,2.1377,2.0206,2.3160,0.8206,2.3160);D(1,0.8211,2.3880,2.3040,2.3884,2.3040,2.5725,0.8210,2.5721);D(1,0.8151,2.6410,2.3424,2.6362,2.3429,2.8009,0.8156,2.8056)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Renhold Vest AS",
+            "spans": [
+              {
+                "offset": 17,
+                "length": 15
+              },
+              {
+                "offset": 33,
+                "length": 25
+              },
+              {
+                "offset": 75,
+                "length": 18
+              },
+              {
+                "offset": 94,
+                "length": 29
+              },
+              {
+                "offset": 124,
+                "length": 19
+              },
+              {
+                "offset": 144,
+                "length": 22
+              },
+              {
+                "offset": 167,
+                "length": 22
+              }
+            ],
+            "confidence": 0.892,
+            "source": "D(1,0.8201,0.5382,2.2940,0.5338,2.2946,0.7189,0.8207,0.7234);D(1,0.8156,0.7688,2.3444,0.7688,2.3444,0.9241,0.8156,0.9241);D(1,0.8186,1.6403,2.2739,1.6412,2.2738,1.8033,0.8185,1.8024);D(1,0.8186,1.8860,2.9355,1.8803,2.9360,2.0563,0.8191,2.0620);D(1,0.8206,2.1377,2.0206,2.1377,2.0206,2.3160,0.8206,2.3160);D(1,0.8211,2.3880,2.3040,2.3884,2.3040,2.5725,0.8210,2.5721);D(1,0.8151,2.6410,2.3424,2.6362,2.3429,2.8009,0.8156,2.8056)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2016-01-01",
+            "spans": [
+              {
+                "offset": 75,
+                "length": 18
+              },
+              {
+                "offset": 94,
+                "length": 29
+              },
+              {
+                "offset": 124,
+                "length": 19
+              },
+              {
+                "offset": 144,
+                "length": 22
+              },
+              {
+                "offset": 167,
+                "length": 22
+              }
+            ],
+            "confidence": 0.918,
+            "source": "D(1,0.8186,1.6403,2.2739,1.6412,2.2738,1.8033,0.8185,1.8024);D(1,0.8186,1.8860,2.9355,1.8803,2.9360,2.0563,0.8191,2.0620);D(1,0.8206,2.1377,2.0206,2.1377,2.0206,2.3160,0.8206,2.3160);D(1,0.8211,2.3880,2.3040,2.3884,2.3040,2.5725,0.8210,2.5721);D(1,0.8151,2.6410,2.3424,2.6362,2.3429,2.8009,0.8156,2.8056)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "confidence": 0.875
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 50,
+            "spans": [
+              {
+                "offset": 75,
+                "length": 18
+              },
+              {
+                "offset": 94,
+                "length": 29
+              },
+              {
+                "offset": 124,
+                "length": 19
+              },
+              {
+                "offset": 144,
+                "length": 22
+              },
+              {
+                "offset": 167,
+                "length": 22
+              }
+            ],
+            "confidence": 0.849,
+            "source": "D(1,0.8186,1.6403,2.2739,1.6412,2.2738,1.8033,0.8185,1.8024);D(1,0.8186,1.8860,2.9355,1.8803,2.9360,2.0563,0.8191,2.0620);D(1,0.8206,2.1377,2.0206,2.1377,2.0206,2.3160,0.8206,2.3160);D(1,0.8211,2.3880,2.3040,2.3884,2.3040,2.5725,0.8210,2.5721);D(1,0.8151,2.6410,2.3424,2.6362,2.3429,2.8009,0.8156,2.8056)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": -0.015,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3722,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 137
+    }
+  }
+}

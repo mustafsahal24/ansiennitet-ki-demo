@@ -1,0 +1,142 @@
+{
+  "id": "1a8bcf83-b496-472b-9c10-f52e38a4d42e",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:38Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Kiosken på hjørnet\nHjørnegata 2, 7010 Trondheim\n\n\n# ATTEST\n\nNavn: Ola Nordmann\nArbeidsgiver: Kiosken på hjørnet\nStilling: ekstrahjelp\nAntall timer: 640\nAnsatt fra: 01.01.2017\n\nAnsatt til: 31.12.2017\n\nOla har hjulpet til med salg og vareopptelling ved behov.\n\nTrondheim, 05.01.2018\n\n[STEMPEL]\n\n\\*\n\nSignatur\nLise Holm.\ndaglig leder\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Ola Nordmann",
+            "spans": [
+              {
+                "offset": 60,
+                "length": 18
+              },
+              {
+                "offset": 79,
+                "length": 32
+              },
+              {
+                "offset": 112,
+                "length": 21
+              },
+              {
+                "offset": 134,
+                "length": 17
+              },
+              {
+                "offset": 152,
+                "length": 22
+              }
+            ],
+            "confidence": 0.92,
+            "source": "D(1,0.8171,1.6362,2.2920,1.6368,2.2919,1.8097,0.8170,1.8091);D(1,0.8103,1.8803,3.0889,1.8846,3.0886,2.0638,0.8100,2.0595);D(1,0.8242,2.1350,2.1245,2.1383,2.1240,2.3228,0.8237,2.3195);D(1,0.8226,2.3862,1.9399,2.3821,1.9405,2.5479,0.8232,2.5520);D(1,0.8233,2.6435,2.3464,2.6392,2.3468,2.7975,0.8237,2.8018)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Kiosken på hjørnet",
+            "spans": [
+              {
+                "offset": 60,
+                "length": 18
+              },
+              {
+                "offset": 79,
+                "length": 32
+              },
+              {
+                "offset": 112,
+                "length": 21
+              },
+              {
+                "offset": 134,
+                "length": 17
+              },
+              {
+                "offset": 152,
+                "length": 22
+              }
+            ],
+            "confidence": 0.92,
+            "source": "D(1,0.8171,1.6362,2.2920,1.6368,2.2919,1.8097,0.8170,1.8091);D(1,0.8103,1.8803,3.0889,1.8846,3.0886,2.0638,0.8100,2.0595);D(1,0.8242,2.1350,2.1245,2.1383,2.1240,2.3228,0.8237,2.3195);D(1,0.8226,2.3862,1.9399,2.3821,1.9405,2.5479,0.8232,2.5520);D(1,0.8233,2.6435,2.3464,2.6392,2.3468,2.7975,0.8237,2.8018)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2017-01-01",
+            "spans": [
+              {
+                "offset": 60,
+                "length": 18
+              },
+              {
+                "offset": 79,
+                "length": 32
+              },
+              {
+                "offset": 112,
+                "length": 21
+              },
+              {
+                "offset": 134,
+                "length": 17
+              },
+              {
+                "offset": 152,
+                "length": 22
+              }
+            ],
+            "confidence": 0.921,
+            "source": "D(1,0.8171,1.6362,2.2920,1.6368,2.2919,1.8097,0.8170,1.8091);D(1,0.8103,1.8803,3.0889,1.8846,3.0886,2.0638,0.8100,2.0595);D(1,0.8242,2.1350,2.1245,2.1383,2.1240,2.3228,0.8237,2.3195);D(1,0.8226,2.3862,1.9399,2.3821,1.9405,2.5479,0.8232,2.5520);D(1,0.8233,2.6435,2.3464,2.6392,2.3468,2.7975,0.8237,2.8018)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2017-12-31",
+            "spans": [
+              {
+                "offset": 176,
+                "length": 22
+              }
+            ],
+            "confidence": 0.91,
+            "source": "D(1,0.8148,2.8845,2.2738,2.8821,2.2741,3.0475,0.8151,3.0499)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "confidence": 0.974
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": -0.0002,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3748,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 160
+    }
+  }
+}

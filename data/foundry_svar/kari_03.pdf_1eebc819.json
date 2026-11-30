@@ -1,0 +1,114 @@
+{
+  "id": "2bf1760f-fde7-4578-b4d8-843e9e18c9a2",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:14Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Lindetun sykehjem\nLindetunveien 5, 3015 Drammen\n\n\n# ATTEST\n\nNavn: Kari Nordmann\nArbeidsgiver: Lindetun sykehjem\n\nStilling: helsefagarbeider\nStillingsprosent: 80 %\n\nAnsatt fra: 01.08.2021\n\nAnsatt til: 31.12.2024\n\nKari har vist god faglig kompetanse og omsorg for beboerne.\n\nDrammen, 06.01.2025\n\n[STEMPEL]\n\nSignatur\nAnne Moen\navdelingsleder\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Kari Nordmann",
+            "spans": [
+              {
+                "offset": 60,
+                "length": 19
+              },
+              {
+                "offset": 80,
+                "length": 31
+              }
+            ],
+            "confidence": 0.901,
+            "source": "D(1,0.8171,1.6357,2.3222,1.6357,2.3222,1.8082,0.8171,1.8082);D(1,0.8171,1.8767,3.0809,1.8785,3.0808,2.0678,0.8170,2.0660)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Lindetun sykehjem",
+            "spans": [
+              {
+                "offset": 60,
+                "length": 19
+              },
+              {
+                "offset": 80,
+                "length": 31
+              }
+            ],
+            "confidence": 0.883,
+            "source": "D(1,0.8171,1.6357,2.3222,1.6357,2.3222,1.8082,0.8171,1.8082);D(1,0.8171,1.8767,3.0809,1.8785,3.0808,2.0678,0.8170,2.0660)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2021-08-01",
+            "spans": [
+              {
+                "offset": 164,
+                "length": 22
+              }
+            ],
+            "confidence": 0.876,
+            "source": "D(1,0.8171,2.6338,2.3323,2.6313,2.3326,2.8025,0.8174,2.8050)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2024-12-31",
+            "spans": [
+              {
+                "offset": 188,
+                "length": 22
+              }
+            ],
+            "confidence": 0.907,
+            "source": "D(1,0.8186,2.8704,2.2742,2.8739,2.2738,3.0520,0.8182,3.0485)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 80,
+            "spans": [
+              {
+                "offset": 113,
+                "length": 26
+              },
+              {
+                "offset": 140,
+                "length": 22
+              }
+            ],
+            "confidence": 0.849,
+            "source": "D(1,0.8222,2.1309,2.5280,2.1309,2.5280,2.3208,0.8222,2.3208);D(1,0.8232,2.3805,2.3121,2.3805,2.3121,2.5712,0.8232,2.5712)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": 0,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3747,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 185
+    }
+  }
+}

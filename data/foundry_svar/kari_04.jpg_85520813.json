@@ -1,0 +1,166 @@
+{
+  "id": "e7c54143-a283-4c29-b94a-e1d2a92a2e99",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T12:32:21Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Jordbærgården Bøe\nBøeveien 40, 3410 Sylling\n\n\n# ATTEST\n\nNavn: Kari Nordmann\nArbeidsgiver: Jordbærgården Bøe\nStilling: sesongarbeider\nStillingsprosent: 100 %\nAnsatt fra: 21.06.2010\n\nAnsatt til: 13.08.2010\n\nKari har plukket og sortert jordbær gjennom sommersesongen.\n\nSylling, 16.08.2010\n\n[STEMPEL]\n\nSignatur\nArne Bøe\ngårdbruker\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Kari Nordmann",
+            "spans": [
+              {
+                "offset": 56,
+                "length": 19
+              },
+              {
+                "offset": 76,
+                "length": 31
+              },
+              {
+                "offset": 108,
+                "length": 24
+              },
+              {
+                "offset": 133,
+                "length": 23
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.897,
+            "source": "D(1,142.4236,328.2276,366.4708,313.9700,368.0640,339.0050,144.0167,353.2626);D(1,144.8950,364.4957,496.1851,339.9871,498.1292,367.8515,146.8391,392.3601);D(1,147.9311,403.0205,390.1710,385.9880,392.1388,413.9746,149.8989,431.0071);D(1,150.8692,441.0103,385.9043,422.4549,388.0351,449.4446,153.0000,468.0000);D(1,152.9405,478.2120,381.1126,460.9915,383.0085,486.1126,154.8365,503.3331)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Jordbærgården Bøe",
+            "spans": [
+              {
+                "offset": 56,
+                "length": 19
+              },
+              {
+                "offset": 76,
+                "length": 31
+              },
+              {
+                "offset": 108,
+                "length": 24
+              },
+              {
+                "offset": 133,
+                "length": 23
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.872,
+            "source": "D(1,142.4236,328.2276,366.4708,313.9700,368.0640,339.0050,144.0167,353.2626);D(1,144.8950,364.4957,496.1851,339.9871,498.1292,367.8515,146.8391,392.3601);D(1,147.9311,403.0205,390.1710,385.9880,392.1388,413.9746,149.8989,431.0071);D(1,150.8692,441.0103,385.9043,422.4549,388.0351,449.4446,153.0000,468.0000);D(1,152.9405,478.2120,381.1126,460.9915,383.0085,486.1126,154.8365,503.3331)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2010-06-21",
+            "spans": [
+              {
+                "offset": 56,
+                "length": 19
+              },
+              {
+                "offset": 76,
+                "length": 31
+              },
+              {
+                "offset": 108,
+                "length": 24
+              },
+              {
+                "offset": 133,
+                "length": 23
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.892,
+            "source": "D(1,142.4236,328.2276,366.4708,313.9700,368.0640,339.0050,144.0167,353.2626);D(1,144.8950,364.4957,496.1851,339.9871,498.1292,367.8515,146.8391,392.3601);D(1,147.9311,403.0205,390.1710,385.9880,392.1388,413.9746,149.8989,431.0071);D(1,150.8692,441.0103,385.9043,422.4549,388.0351,449.4446,153.0000,468.0000);D(1,152.9405,478.2120,381.1126,460.9915,383.0085,486.1126,154.8365,503.3331)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2010-08-13",
+            "spans": [
+              {
+                "offset": 181,
+                "length": 22
+              }
+            ],
+            "confidence": 0.919,
+            "source": "D(1,155.8378,513.5855,373.3863,498.9741,375.1287,524.9167,157.5803,539.5282)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 100,
+            "spans": [
+              {
+                "offset": 56,
+                "length": 19
+              },
+              {
+                "offset": 76,
+                "length": 31
+              },
+              {
+                "offset": 108,
+                "length": 24
+              },
+              {
+                "offset": 133,
+                "length": 23
+              },
+              {
+                "offset": 157,
+                "length": 22
+              }
+            ],
+            "confidence": 0.84,
+            "source": "D(1,142.4236,328.2276,366.4708,313.9700,368.0640,339.0050,144.0167,353.2626);D(1,144.8950,364.4957,496.1851,339.9871,498.1292,367.8515,146.8391,392.3601);D(1,147.9311,403.0205,390.1710,385.9880,392.1388,413.9746,149.8989,431.0071);D(1,150.8692,441.0103,385.9043,422.4549,388.0351,449.4446,153.0000,468.0000);D(1,152.9405,478.2120,381.1126,460.9915,383.0085,486.1126,154.8365,503.3331)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "pixel",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": -4.2076,
+            "width": 1368,
+            "height": 1842
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "image/jpeg"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3753,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 181
+    }
+  }
+}

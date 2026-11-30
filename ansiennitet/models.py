@@ -45,3 +45,5 @@ class Beslutningsgrunnlag:
     maaneder: int
     # Filnavn til feltene som ble funnet i dokumentet.
     dokumenter: dict[str, dict[str, Felt]] = field(default_factory=dict)
+    # Filnavn til "Vanlig kode" eller "KI".
+    metode: dict[str, str] = field(default_factory=dict)

@@ -14,7 +14,10 @@ from azure.core.exceptions import (
 from ansiennitet.lesing import har_tekst, les_innhold, les_tekst
 from ansiennitet.models import Beslutningsgrunnlag, Egenerklaering, Felt, Flagg
 from ansiennitet.regler import (
+    FOR_18_AAR,
+    finn_motstrid,
     finn_overlapp,
+    finn_ventearsaker,
     lag_periode,
     regn_maaneder,
     sammenlign_egenerklaering,
@@ -59,6 +62,7 @@ def behandle(
     """Lager beslutningsgrunnlaget av (filnavn, filsti eller filobjekt)-par."""
     egenerklaeringer = egenerklaeringer or {}
     perioder, flagg, dokumenter, metode = [], [], {}, {}
+    venter, telles_ikke = {}, {}
     for filnavn, kilde in filer:
         try:
             felt, brukt = _hent_felt(
@@ -67,14 +71,20 @@ def behandle(
         except AZURE_FEIL:
             melding = "KI-tjenesten svarte ikke. Dokumentet må leses manuelt"
             flagg.append(Flagg(filnavn, melding))
+            venter[filnavn] = ["KI-tjenesten svarte ikke"]
             continue
         if felt is None:
             melding = "Dokumentet ser skannet ut og må leses med KI"
             flagg.append(Flagg(filnavn, melding))
+            venter[filnavn] = ["dokumentet kunne ikke leses"]
             continue
         periode, periodeflagg = lag_periode(filnavn, felt, fodselsdato)
         if periode:
             perioder.append(periode)
+        if aarsaker := finn_ventearsaker(periodeflagg):
+            venter[filnavn] = aarsaker
+        if Flagg(filnavn, FOR_18_AAR) in periodeflagg:
+            telles_ikke[filnavn] = ["hele perioden er før fylte 18 år"]
         flagg += periodeflagg + sjekk_navn(filnavn, felt, person)
         if filnavn in egenerklaeringer:
             oppgitt = egenerklaeringer[filnavn]
@@ -82,8 +92,13 @@ def behandle(
         dokumenter[filnavn] = felt
         metode[filnavn] = brukt
     flagg += finn_overlapp(perioder)
-    maaneder = regn_maaneder(perioder)
-    return Beslutningsgrunnlag(person, perioder, flagg, maaneder, dokumenter, metode)
+    motstrid = finn_motstrid(perioder)
+    for periode in motstrid:
+        venter.setdefault(periode.fil, []).append("motstrid")
+    maaneder = regn_maaneder([p for p in perioder if p not in motstrid])
+    return Beslutningsgrunnlag(
+        person, perioder, flagg, maaneder, dokumenter, metode, venter, telles_ikke
+    )
 
 
 def _les_json(filnavn: str) -> dict:

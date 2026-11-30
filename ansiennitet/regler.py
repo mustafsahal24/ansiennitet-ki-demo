@@ -12,6 +12,17 @@ TERSKEL = 0.8
 
 DATOFELT = ("startdato", "sluttdato")
 UKJENT = "ukjent"
+FOR_18_AAR = "Perioden er før fylte 18 år og telles ikke"
+# Meldinger fra lag_periode som gjør at filen ikke telles før noe er avklart.
+HINDRER_TELLING = {
+    "Startdato mangler",
+    "Startdato er ugyldig",
+    "Startdato er etter dagens dato",
+    "Sluttdato mangler",
+    "Sluttdato er ugyldig",
+    "Sluttdato er frem i tid",
+    "Sluttdato er før startdato",
+}
 
 
 def tolk_dato(tekst: str | None) -> date | None:
@@ -91,16 +102,35 @@ def finn_mangler(felt: dict[str, Felt], oppgitt: Egenerklaering) -> list[str]:
 
 
 def finn_overlapp(perioder: list[Periode]) -> list[Flagg]:
-    """Flagger par som overlapper, eller har samme arbeidsgiver og ulik start."""
+    """Flagger par som overlapper i tid, og sier fra om de også er i motstrid."""
     flagg = []
     for a, b in combinations(perioder, 2):
         filer = f"{a.fil}, {b.fil}"
         if _overlapper(a, b):
             flagg.append(Flagg(filer, "Periodene overlapper i tid"))
-        samme_arbeidsgiver = a.arbeidsgiver.lower() == b.arbeidsgiver.lower()
-        if samme_arbeidsgiver and a.arbeidsgiver != UKJENT and a.start != b.start:
+        if _er_motstrid(a, b):
             flagg.append(Flagg(filer, "Samme arbeidsgiver, men ulik startdato"))
     return flagg
+
+
+def samme_arbeidsgiver(a: str, b: str) -> bool:
+    """Like navn, eller det ene inneholder det andre. Store og små teller ikke."""
+    a, b = a.lower(), b.lower()
+    return a in b or b in a
+
+
+def finn_motstrid(perioder: list[Periode]) -> list[Periode]:
+    """Periodene som ikke kan telles før motstriden er avklart."""
+    return [p for p in perioder if any(_er_motstrid(p, annen) for annen in perioder)]
+
+
+def finn_ventearsaker(flagg: list[Flagg]) -> list[str]:
+    """Årsakene i flaggene fra lag_periode til at filen venter på avklaring."""
+    return [
+        f.melding[0].lower() + f.melding[1:]
+        for f in flagg
+        if f.melding in HINDRER_TELLING
+    ]
 
 
 def regn_maaneder(perioder: list[Periode]) -> int:
@@ -178,7 +208,7 @@ def _juster_for_alder(
     if periode.start >= attenaarsdag:
         return periode, []
     if periode.slutt and periode.slutt < attenaarsdag:
-        return None, ["Perioden er før fylte 18 år og telles ikke"]
+        return None, [FOR_18_AAR]
     periode.start = attenaarsdag
     return periode, [f"Startdato flyttet til 18-årsdagen {attenaarsdag:%d.%m.%Y}"]
 
@@ -198,6 +228,16 @@ def tolk_prosent(tekst: str | None) -> float | None:
 def _overlapper(a: Periode, b: Periode) -> bool:
     i_dag = date.today()
     return a.start <= (b.slutt or i_dag) and b.start <= (a.slutt or i_dag)
+
+
+def _er_motstrid(a: Periode, b: Periode) -> bool:
+    """Samme arbeidsgiver oppgir ulik startdato for perioder som overlapper."""
+    return (
+        UKJENT not in (a.arbeidsgiver, b.arbeidsgiver)
+        and samme_arbeidsgiver(a.arbeidsgiver, b.arbeidsgiver)
+        and a.start != b.start
+        and _overlapper(a, b)
+    )
 
 
 def _hele_maaneder(fra: date, til: date) -> int:

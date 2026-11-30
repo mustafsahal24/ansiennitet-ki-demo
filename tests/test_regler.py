@@ -3,9 +3,11 @@ from datetime import date
 from ansiennitet.models import Egenerklaering, Felt, Periode
 from ansiennitet.regler import (
     finn_mangler,
+    finn_motstrid,
     finn_overlapp,
     lag_periode,
     regn_maaneder,
+    samme_arbeidsgiver,
     sammenlign_egenerklaering,
     sjekk_navn,
     tolk_dato,
@@ -175,14 +177,32 @@ def test_periode_uten_sluttdato_regnes_som_pagaende():
     assert len(finn_overlapp(perioder)) == 1
 
 
-def test_samme_arbeidsgiver_med_ulik_startdato():
+def test_samme_arbeidsgiver_med_ulik_startdato_og_overlapp():
     flagg = finn_overlapp(
         [
-            periode(date(2018, 1, 1), date(2018, 6, 30), "a.pdf", "Lia AS"),
-            periode(date(2019, 1, 1), date(2019, 6, 30), "b.pdf", "LIA as"),
+            periode(date(2019, 1, 1), date(2019, 6, 30), "a.pdf", "Lia AS"),
+            periode(date(2019, 2, 1), date(2019, 6, 30), "b.pdf", "LIA as"),
         ]
     )
-    assert [f.melding for f in flagg] == ["Samme arbeidsgiver, men ulik startdato"]
+    assert [f.melding for f in flagg] == [
+        "Periodene overlapper i tid",
+        "Samme arbeidsgiver, men ulik startdato",
+    ]
+
+
+def test_samme_arbeidsgiver():
+    assert samme_arbeidsgiver("Lia AS", "Nærbutikken Lia AS")
+    assert samme_arbeidsgiver("NÆRBUTIKKEN LIA AS", "lia as")
+    assert not samme_arbeidsgiver("Lia AS", "Solstua barnehage")
+
+
+def test_vikariater_uten_overlapp_flagges_ikke():
+    perioder = [
+        periode(date(2018, 1, 1), date(2018, 6, 30), "a.pdf", "Lia AS"),
+        periode(date(2019, 1, 1), date(2019, 6, 30), "b.pdf", "Lia AS"),
+    ]
+    assert finn_overlapp(perioder) == []
+    assert finn_motstrid(perioder) == []
 
 
 def test_ukjent_arbeidsgiver_gir_bare_overlappflagg():

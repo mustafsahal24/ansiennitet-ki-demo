@@ -65,3 +65,6 @@ class Beslutningsgrunnlag:
     dokumenter: dict[str, dict[str, Felt]] = field(default_factory=dict)
     # Filnavn til "Vanlig kode" eller "KI".
     metode: dict[str, str] = field(default_factory=dict)
+    # Filnavn til årsakene til at filen ikke er medregnet.
+    venter: dict[str, list[str]] = field(default_factory=dict)
+    telles_ikke: dict[str, list[str]] = field(default_factory=dict)

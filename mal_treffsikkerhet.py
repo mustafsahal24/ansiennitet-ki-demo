@@ -9,7 +9,13 @@ from pathlib import Path
 from ansiennitet.lesing import har_tekst, les_tekst
 from ansiennitet.models import FELTNAVN, Felt
 from ansiennitet.pipeline import BILDEFORMATER, DATAMAPPE, TESTATTESTMAPPE
-from ansiennitet.regler import DATOFELT, TERSKEL, tolk_dato, tolk_prosent
+from ansiennitet.regler import (
+    DATOFELT,
+    TERSKEL,
+    samme_arbeidsgiver,
+    tolk_dato,
+    tolk_prosent,
+)
 from ansiennitet.uthenting import SVARMAPPE, hent_felt_foundry, hent_felt_regelbasert
 
 RAPPORT = Path(__file__).parent / "MALING.md"
@@ -51,10 +57,9 @@ def er_riktig(navn: str, verdi: str, fasit: str | float) -> bool:
         return dato is not None and dato.isoformat() == fasit
     if navn == "stillingsprosent":
         return tolk_prosent(verdi) == fasit
-    funnet, riktig = verdi.lower(), fasit.lower()
     if navn == "arbeidsgiver":
-        return funnet in riktig or riktig in funnet
-    return funnet == riktig
+        return samme_arbeidsgiver(verdi, fasit)
+    return verdi.lower() == fasit.lower()
 
 
 def tell(felt: dict[str, Felt], fasit: dict) -> Counter:

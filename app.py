@@ -147,17 +147,21 @@ def vis_prosent(prosent: float | None) -> str:
     return f"{prosent:g} %".replace(".", ",")
 
 
-def vis_forslag(filnavn: list[str], grunnlag: Beslutningsgrunnlag) -> None:
+def vis_aarsaker(tittel: str, filer: dict[str, list[str]]) -> None:
+    if filer:
+        linjer = [f"- {fil} ({', '.join(filer[fil])})" for fil in sorted(filer)]
+        st.markdown("\n".join([f"{tittel}:", "", *linjer]))
+
+
+def vis_forslag(grunnlag: Beslutningsgrunnlag) -> None:
     st.subheader("Forslag til ansiennitet")
     aar, rest = divmod(grunnlag.maaneder, 12)
     forslag = f"{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}"
-    medregnet = {p.fil for p in grunnlag.perioder if p.slutt}
-    utelatt = [navn for navn in filnavn if navn not in medregnet]
-    if utelatt:
-        st.markdown(f"**Foreløpig forslag: {forslag}**")
-        st.markdown(f"Ikke medregnet: {', '.join(utelatt)} (se flagg)")
-    else:
-        st.markdown(f"**{forslag}**")
+    if grunnlag.venter:
+        forslag = f"Foreløpig forslag: {forslag}"
+    st.markdown(f"**{forslag}**")
+    vis_aarsaker("Venter på avklaring", grunnlag.venter)
+    vis_aarsaker("Telles ikke etter reglene", grunnlag.telles_ikke)
 
 
 def vis_perioder(perioder: list[Periode]) -> None:
@@ -284,11 +288,15 @@ def sjekk_krav(beslutning: str | None, nokkel: str) -> bool:
 def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
     """Lar saksbehandleren velge. En ny nokkel nullstiller valgene."""
     st.subheader("Beslutning")
+    valg = [GODKJENN, BE_OM_MER, AVVIS]
+    if grunnlag.venter:
+        valg.remove(GODKJENN)
+        st.markdown(
+            "⚠️ Kan ikke godkjennes før alle dokumenter er avklart. "
+            "Be om mer dokumentasjon, eller avvis med begrunnelse."
+        )
     beslutning = st.radio(
-        "Velg beslutning",
-        [GODKJENN, BE_OM_MER, AVVIS],
-        index=None,
-        key=f"beslutning {nokkel}",
+        "Velg beslutning", valg, index=None, key=f"beslutning {nokkel}"
     )
     oppfylt = sjekk_krav(beslutning, nokkel)
     if st.button("Lagre beslutning", disabled=not oppfylt, key=f"lagre {nokkel}"):
@@ -306,9 +314,8 @@ def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
         )
         return
     grunnlag = behandle(person, fodselsdato, filer, bruk_ki, egenerklaeringer)
-    filnavn = [navn for navn, _ in filer]
 
-    vis_forslag(filnavn, grunnlag)
+    vis_forslag(grunnlag)
     vis_perioder(grunnlag.perioder)
     vis_flagg(grunnlag.flagg)
     vis_dokumenter(filer, grunnlag, egenerklaeringer)

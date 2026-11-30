@@ -38,12 +38,13 @@ def hent_felt_foundry(
 ) -> dict[str, Felt]:
     """Henter alle feltene i FELTNAVN fra et dokument med Foundry.
 
-    Bare testattester skal lagres på disk. Andre svar huskes kun i minnet.
+    Bare testattester lagres på disk. For andre filer brukes et lagret svar hvis
+    innholdet finnes fra før, ellers huskes det nye svaret kun i minnet.
     """
     if lagre_paa_disk:
         svar = _hent_svar_fra_disk(filnavn, innhold)
     else:
-        svar = _hent_svar_fra_minnet(innhold)
+        svar = _finn_lagret_svar(innhold) or _hent_svar_fra_minnet(innhold)
     funnet = svar["result"]["contents"][0].get("fields", {})
     return {navn: _tolk_foundry_felt(funnet.get(navn, {})) for navn in FELTNAVN}
 
@@ -55,6 +56,20 @@ def _finn_felt(tekst: str, ledetekst: str) -> Felt:
     return Felt(verdi=treff[1].strip(), sikkerhet=1.0, kilde=treff[0].strip())
 
 
+def _kontrollsum(innhold: bytes) -> str:
+    return hashlib.sha256(innhold).hexdigest()[:8]
+
+
+def _les_svar(sti: Path) -> dict:
+    return json.loads(sti.read_text(encoding="utf-8"))
+
+
+def _finn_lagret_svar(innhold: bytes) -> dict | None:
+    """Et lagret svar for samme innhold, uansett filnavn."""
+    treff = sorted(SVARMAPPE.glob(f"*_{_kontrollsum(innhold)}.json"))
+    return _les_svar(treff[0]) if treff else None
+
+
 @cache
 def _hent_svar_fra_minnet(innhold: bytes) -> dict:
     """Samme innhold sendes bare én gang så lenge programmet kjører."""
@@ -63,10 +78,9 @@ def _hent_svar_fra_minnet(innhold: bytes) -> dict:
 
 def _hent_svar_fra_disk(filnavn: str, innhold: bytes) -> dict:
     """Bruker det lagrede svaret for dokumentet, eller henter og lagrer et nytt."""
-    kontrollsum = hashlib.sha256(innhold).hexdigest()[:8]
-    sti = SVARMAPPE / f"{filnavn}_{kontrollsum}.json"
+    sti = SVARMAPPE / f"{filnavn}_{_kontrollsum(innhold)}.json"
     if sti.exists():
-        return json.loads(sti.read_text(encoding="utf-8"))
+        return _les_svar(sti)
     svar = _kall_foundry(innhold)
     SVARMAPPE.mkdir(parents=True, exist_ok=True)
     sti.write_text(json.dumps(svar, ensure_ascii=False, indent=2), encoding="utf-8")

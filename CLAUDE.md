@@ -38,6 +38,8 @@ ansiennitet-ki-demo/
   requirements.txt
   app.py                  # Streamlit-siden saksbehandleren ser
   lag_testattester.py     # lager falske attester
+  mal_treffsikkerhet.py   # måler vanlig kode og KI mot fasiten
+  MALING.md               # resultatet av siste måling
   data/testattester/
   ansiennitet/
     __init__.py
@@ -49,4 +51,5 @@ ansiennitet-ki-demo/
   tests/
     test_regler.py
     test_pipeline.py
+    test_maling.py
 ```

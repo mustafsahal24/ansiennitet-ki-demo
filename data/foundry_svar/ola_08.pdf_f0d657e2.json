@@ -1,0 +1,109 @@
+{
+  "id": "02e375f6-a7b6-44f5-9155-a8648feaee61",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T22:07:38Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Furuly sykehjem\nFurulyveien 3, 3600 Kongsberg\n\n\n# ATTEST\n\nNavn: Ola Nordmann\nArbeidsgiver: Furuly sykehjem\n\nStilling: assistent\n\nStillingsprosent: 100 %\n\nAnsatt fra: 01.06.2016\n\nAnsatt til: 31.05.2018\n\nOla har bidratt positivt til arbeidsmiljøet på avdelingen.\n\nKongsberg, 06.06.2018\n\n[STEMPEL]\n\nSignatur\nGrete Dahl\navdelingsleder\n\nFIKTIV - KUN FOR TEST\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Ola Nordmann",
+            "spans": [
+              {
+                "offset": 58,
+                "length": 18
+              },
+              {
+                "offset": 77,
+                "length": 29
+              }
+            ],
+            "confidence": 0.893,
+            "source": "D(1,0.8186,1.6390,2.2738,1.6393,2.2738,1.8041,0.8186,1.8038);D(1,0.8171,1.8840,2.8837,1.8909,2.8831,2.0746,0.8165,2.0677)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Furuly sykehjem",
+            "spans": [
+              {
+                "offset": 58,
+                "length": 18
+              },
+              {
+                "offset": 77,
+                "length": 29
+              }
+            ],
+            "confidence": 0.902,
+            "source": "D(1,0.8186,1.6390,2.2738,1.6393,2.2738,1.8041,0.8186,1.8038);D(1,0.8171,1.8840,2.8837,1.8909,2.8831,2.0746,0.8165,2.0677)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2016-06-01",
+            "spans": [
+              {
+                "offset": 154,
+                "length": 22
+              }
+            ],
+            "confidence": 0.875,
+            "source": "D(1,0.8171,2.6392,2.3424,2.6370,2.3426,2.8058,0.8173,2.8080)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2018-05-31",
+            "spans": [
+              {
+                "offset": 178,
+                "length": 22
+              }
+            ],
+            "confidence": 0.904,
+            "source": "D(1,0.8156,2.8835,2.2738,2.8835,2.2738,3.0489,0.8156,3.0489)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 100,
+            "spans": [
+              {
+                "offset": 129,
+                "length": 23
+              }
+            ],
+            "confidence": 0.818,
+            "source": "D(1,0.8211,2.3853,2.3871,2.3875,2.3868,2.5755,0.8208,2.5733)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": 1.02652e-05,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3745,
+      "gpt-4.1-output": 178
+    }
+  }
+}

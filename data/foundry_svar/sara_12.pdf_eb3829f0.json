@@ -1,0 +1,166 @@
+{
+  "id": "9ceb373c-646a-44b2-a620-f7de8f18558a",
+  "status": "Succeeded",
+  "result": {
+    "analyzerId": "ansiennitet_attest",
+    "apiVersion": "2025-11-01",
+    "createdAt": "2026-11-30T22:07:51Z",
+    "stringEncoding": "codePoint",
+    "warnings": [],
+    "contents": [
+      {
+        "path": "input1",
+        "markdown": "Bydelsbiblioteket\nBiblioteksveien 1, 0468 Oslo\n\n\n# ATTEST\n\nNavn: Sara Testesen\nArbeidsgiver: Bydelsbiblioteket\nStilling: bibliotekassistent\nStillingsprosent: 100 %\nAnsatt fra: 01.08.2020\n\nAnsatt til: 31.07.2023\n\nSara hadde et sykefravær på om lag tre måneder høsten 2022, men hadde ellers full\nstilling gjennom hele perioden.\n\nOslo, 04.08.2023\n\n\n## [STEMPEL]\n\nSignatur\nNina Strand\nbiblioteksjef\n\nFIKTIV - KUN FOR TESI\n",
+        "fields": {
+          "navn": {
+            "type": "string",
+            "valueString": "Sara Testesen",
+            "spans": [
+              {
+                "offset": 59,
+                "length": 19
+              },
+              {
+                "offset": 79,
+                "length": 31
+              },
+              {
+                "offset": 111,
+                "length": 28
+              },
+              {
+                "offset": 140,
+                "length": 23
+              },
+              {
+                "offset": 164,
+                "length": 22
+              }
+            ],
+            "confidence": 0.909,
+            "source": "D(1,0.8201,1.6411,2.2699,1.6425,2.2697,1.8035,0.8199,1.8021);D(1,0.8201,1.8842,2.9234,1.8842,2.9234,2.0639,0.8201,2.0639);D(1,0.8204,2.1369,2.5401,2.1350,2.5403,2.3140,0.8206,2.3159);D(1,0.8232,2.3875,2.3868,2.3875,2.3868,2.5732,0.8232,2.5732);D(1,0.8186,2.6401,2.3404,2.6401,2.3404,2.8046,0.8186,2.8046)"
+          },
+          "arbeidsgiver": {
+            "type": "string",
+            "valueString": "Bydelsbiblioteket",
+            "spans": [
+              {
+                "offset": 59,
+                "length": 19
+              },
+              {
+                "offset": 79,
+                "length": 31
+              },
+              {
+                "offset": 111,
+                "length": 28
+              },
+              {
+                "offset": 140,
+                "length": 23
+              },
+              {
+                "offset": 164,
+                "length": 22
+              }
+            ],
+            "confidence": 0.909,
+            "source": "D(1,0.8201,1.6411,2.2699,1.6425,2.2697,1.8035,0.8199,1.8021);D(1,0.8201,1.8842,2.9234,1.8842,2.9234,2.0639,0.8201,2.0639);D(1,0.8204,2.1369,2.5401,2.1350,2.5403,2.3140,0.8206,2.3159);D(1,0.8232,2.3875,2.3868,2.3875,2.3868,2.5732,0.8232,2.5732);D(1,0.8186,2.6401,2.3404,2.6401,2.3404,2.8046,0.8186,2.8046)"
+          },
+          "startdato": {
+            "type": "date",
+            "valueDate": "2020-08-01",
+            "spans": [
+              {
+                "offset": 59,
+                "length": 19
+              },
+              {
+                "offset": 79,
+                "length": 31
+              },
+              {
+                "offset": 111,
+                "length": 28
+              },
+              {
+                "offset": 140,
+                "length": 23
+              },
+              {
+                "offset": 164,
+                "length": 22
+              }
+            ],
+            "confidence": 0.92,
+            "source": "D(1,0.8201,1.6411,2.2699,1.6425,2.2697,1.8035,0.8199,1.8021);D(1,0.8201,1.8842,2.9234,1.8842,2.9234,2.0639,0.8201,2.0639);D(1,0.8204,2.1369,2.5401,2.1350,2.5403,2.3140,0.8206,2.3159);D(1,0.8232,2.3875,2.3868,2.3875,2.3868,2.5732,0.8232,2.5732);D(1,0.8186,2.6401,2.3404,2.6401,2.3404,2.8046,0.8186,2.8046)"
+          },
+          "sluttdato": {
+            "type": "date",
+            "valueDate": "2023-07-31",
+            "spans": [
+              {
+                "offset": 188,
+                "length": 22
+              }
+            ],
+            "confidence": 0.902,
+            "source": "D(1,0.8171,2.8841,2.2697,2.8841,2.2697,3.0489,0.8171,3.0489)"
+          },
+          "stillingsprosent": {
+            "type": "number",
+            "valueNumber": 100,
+            "spans": [
+              {
+                "offset": 59,
+                "length": 19
+              },
+              {
+                "offset": 79,
+                "length": 31
+              },
+              {
+                "offset": 111,
+                "length": 28
+              },
+              {
+                "offset": 140,
+                "length": 23
+              },
+              {
+                "offset": 164,
+                "length": 22
+              }
+            ],
+            "confidence": 0.797,
+            "source": "D(1,0.8201,1.6411,2.2699,1.6425,2.2697,1.8035,0.8199,1.8021);D(1,0.8201,1.8842,2.9234,1.8842,2.9234,2.0639,0.8201,2.0639);D(1,0.8204,2.1369,2.5401,2.1350,2.5403,2.3140,0.8206,2.3159);D(1,0.8232,2.3875,2.3868,2.3875,2.3868,2.5732,0.8232,2.5732);D(1,0.8186,2.6401,2.3404,2.6401,2.3404,2.8046,0.8186,2.8046)"
+          }
+        },
+        "kind": "document",
+        "startPageNumber": 1,
+        "endPageNumber": 1,
+        "unit": "inch",
+        "pages": [
+          {
+            "pageNumber": 1,
+            "angle": -0.0789,
+            "width": 8.2639,
+            "height": 11.6806
+          }
+        ],
+        "analyzerId": "ansiennitet_attest",
+        "mimeType": "application/pdf"
+      }
+    ]
+  },
+  "usage": {
+    "documentPagesStandard": 1,
+    "contextualizationTokens": 1000,
+    "tokens": {
+      "gpt-4.1-input": 3763,
+      "gpt-4.1-cached-input": 3328,
+      "gpt-4.1-output": 185
+    }
+  }
+}

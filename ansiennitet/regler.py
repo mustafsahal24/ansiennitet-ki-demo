@@ -43,7 +43,7 @@ def lag_periode(
             arbeidsgiver=felt["arbeidsgiver"].verdi or UKJENT,
             start=start,
             slutt=slutt,
-            stillingsprosent=_tolk_prosent(felt["stillingsprosent"].verdi),
+            stillingsprosent=tolk_prosent(felt["stillingsprosent"].verdi),
         )
         periode, aldersmeldinger = _juster_for_alder(periode, fodselsdato)
         meldinger += aldersmeldinger
@@ -144,7 +144,7 @@ def _kan_tolkes(navn: str, verdi: str) -> bool:
     if navn in DATOFELT:
         return tolk_dato(verdi) is not None
     if navn == "stillingsprosent":
-        return _tolk_prosent(verdi) is not None
+        return tolk_prosent(verdi) is not None
     return True
 
 
@@ -190,7 +190,7 @@ def _attenaarsdag(fodselsdato: date) -> date:
     return fodselsdato.replace(year=fodselsdato.year + 18)
 
 
-def _tolk_prosent(tekst: str | None) -> float | None:
+def tolk_prosent(tekst: str | None) -> float | None:
     treff = re.search(r"\d+(?:[.,]\d+)?", tekst or "")
     return float(treff[0].replace(",", ".")) if treff else None
 

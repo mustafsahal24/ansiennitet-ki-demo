@@ -1,5 +1,6 @@
 """Streamlit-sidene for den ansatte og saksbehandleren."""
 
+import math
 from datetime import date
 from io import BytesIO
 
@@ -22,7 +23,7 @@ from ansiennitet.pipeline import (
     les_fodselsdatoer,
     les_testerklaeringer,
 )
-from ansiennitet.regler import finn_mangler, tolk_dato
+from ansiennitet.regler import TERSKEL, finn_mangler, tolk_dato
 
 SAKSBEHANDLER = "Saksbehandler"
 TESTFILER = "Bruk testattestene til personen"
@@ -218,12 +219,21 @@ def vis_egenerklaering(
     st.table(rader, hide_index=True)
 
 
+def vis_sikkerhet(felt: Felt) -> str:
+    # Rundes ned, så 79,7 ikke vises som 80. round fjerner flyttallsstøy (57,999...).
+    prosent = f"{math.floor(round(felt.sikkerhet * 100, 6))} %"
+    # Samme vilkår som flaggene: et felt uten verdi mangler, det er ikke usikkert.
+    if felt.verdi is not None and felt.sikkerhet < TERSKEL:
+        return f"{prosent} ⚠️ Usikker"
+    return prosent
+
+
 def vis_felt(felt: dict[str, Felt]) -> None:
     rader = [
         {
             "Felt": navn.capitalize(),
             "Verdi": felt[navn].verdi or "Ikke funnet",
-            "Sikkerhet": f"{felt[navn].sikkerhet * 100:.0f} %",
+            "Sikkerhet": vis_sikkerhet(felt[navn]),
             "Funnet her i dokumentet": felt[navn].kilde or "Ikke funnet",
         }
         for navn in FELTNAVN

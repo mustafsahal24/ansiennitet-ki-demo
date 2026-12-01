@@ -154,14 +154,18 @@ def vis_forslag(grunnlag: Beslutningsgrunnlag) -> None:
     st.subheader("Forslag til ansiennitet")
     aar, rest = divmod(grunnlag.maaneder, 12)
     forslag = f"{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}"
+    etikett = "Foreløpig ansiennitet" if grunnlag.venter else "Ansiennitet"
+    st.metric(etikett, forslag)
     if grunnlag.venter:
-        forslag = f"Foreløpig forslag: {forslag}"
-    st.markdown(f"**{forslag}**")
+        st.warning(
+            "Foreløpig forslag. Ett eller flere dokumenter venter på avklaring.",
+            icon="⚠️",
+        )
     vis_aarsaker("Venter på avklaring", grunnlag.venter)
-    vis_aarsaker("Telles ikke etter reglene", grunnlag.telles_ikke)
+    vis_aarsaker("Ikke medregnet", grunnlag.telles_ikke)
 
 
-def vis_perioder(perioder: list[Periode]) -> None:
+def vis_perioder(perioder: list[Periode], venter: dict[str, list[str]]) -> None:
     st.subheader("Perioder")
     if not perioder:
         st.write("Ingen perioder ble funnet.")
@@ -173,6 +177,7 @@ def vis_perioder(perioder: list[Periode]) -> None:
             "Start": vis_dato(p.start),
             "Slutt": vis_dato(p.slutt),
             "Stillingsprosent": vis_prosent(p.stillingsprosent),
+            "Medregnet": "Nei, venter på avklaring" if p.fil in venter else "Ja",
         }
         for p in perioder
     ]
@@ -247,7 +252,7 @@ def vis_dokumenter(
     for nummer, (navn, kilde) in enumerate(filer):
         lest_med = grunnlag.metode.get(navn, "Ikke lest")
         with st.expander(f"{navn} (Lest med: {lest_med})"):
-            dokumentkolonne, feltkolonne = st.columns(2)
+            dokumentkolonne, feltkolonne = st.columns([3, 2])
             with dokumentkolonne:
                 innhold = les_innhold(kilde)
                 vis_dokument(navn, innhold)
@@ -312,10 +317,15 @@ def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
         return
     grunnlag = behandle(person, fodselsdato, filer, bruk_ki, egenerklaeringer)
 
+    st.divider()
     vis_forslag(grunnlag)
-    vis_perioder(grunnlag.perioder)
+    st.divider()
+    vis_perioder(grunnlag.perioder, grunnlag.venter)
+    st.divider()
     vis_flagg(grunnlag.flagg)
+    st.divider()
     vis_dokumenter(filer, grunnlag, egenerklaeringer)
+    st.divider()
     # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
     filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
     vis_beslutning(grunnlag, f"{person} {filid} {bruk_ki}")
@@ -338,9 +348,10 @@ def velg_bruker(personer: list[str]) -> str:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Lønnsansiennitet")
-    st.title("Lønnsansiennitet")
-    st.write("Demo med fiktive data. Systemet foreslår, saksbehandleren bestemmer.")
+    tittel = "Beregning av lønnsansiennitet"
+    st.set_page_config(page_title=tittel, layout="wide")
+    st.title(tittel)
+    st.write("Systemet foreslår, saksbehandleren bestemmer.")
 
     fodselsdatoer = les_fodselsdatoer()
     bruker = velg_bruker(list(fodselsdatoer))
@@ -349,6 +360,8 @@ def main() -> None:
         vis_saksbehandlerside(sak, fodselsdatoer[sak])
     else:
         vis_ansattside(bruker, fodselsdatoer[bruker])
+    st.divider()
+    st.caption("Demo med fiktive data. Ingen ekte personopplysninger.")
 
 
 main()

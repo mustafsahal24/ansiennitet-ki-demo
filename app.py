@@ -110,7 +110,7 @@ def vis_ansattside(person: str, fodselsdato: date) -> None:
         st.markdown("⚠️ To filer har samme navn. Fjern eller gi nytt navn til én.")
     klar = bool(skjemaer) and all(skjemaer) and not like_navn
     if opplastet and not klar:
-        st.caption("Fyll ut arbeidsgiver og startdato for hver fil.")
+        st.write("Fyll ut arbeidsgiver og startdato for hver fil.")
     innsendinger = st.session_state.setdefault("innsendinger", {})
     if st.button("Send inn", disabled=not klar):
         innsendinger[person] = skjemaer
@@ -250,7 +250,7 @@ def vis_dokument(navn: str, innhold: bytes) -> None:
     bilde, antall_sider = tegn_forste_side(innhold)
     st.image(bilde, width="stretch", alt=beskrivelse)
     if antall_sider > 1:
-        st.caption(f"Viser side 1 av {antall_sider}")
+        st.write(f"Viser side 1 av {antall_sider}")
 
 
 def vis_dokumenter(
@@ -371,7 +371,7 @@ def main() -> None:
     else:
         vis_ansattside(bruker, fodselsdatoer[bruker])
     st.divider()
-    st.caption("Demo med fiktive data. Ingen ekte personopplysninger.")
+    st.write("Demo med fiktive data. Ingen ekte personopplysninger.")
 
 
 main()

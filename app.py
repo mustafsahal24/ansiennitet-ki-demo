@@ -220,12 +220,22 @@ def vis_varighet(maaneder: int) -> str:
     return f"{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}"
 
 
-def vis_forslag(grunnlag: Beslutningsgrunnlag) -> None:
+def vis_forslag(
+    grunnlag: Beslutningsgrunnlag, avklaringer: dict[str, Avklaring]
+) -> None:
     st.subheader("Forslag til ansiennitet")
-    etikett = "Foreløpig ansiennitet" if grunnlag.venter else "Ansiennitet"
+    if grunnlag.venter:
+        etikett = "Foreløpig ansiennitet"
+    else:
+        etikett = "Ansiennitet etter avklaring" if avklaringer else "Ansiennitet"
     st.metric(etikett, vis_varighet(grunnlag.maaneder))
     vis_aarsaker(st.warning, "⚠️", "Venter på avklaring", grunnlag.venter)
-    vis_aarsaker(st.info, "ℹ️", "Ikke medregnet", grunnlag.telles_ikke)
+    valgt_bort = {fil for fil, a in avklaringer.items() if not a.medregn}
+    ikke_medregnet = {
+        f"{fil} (avklart)" if fil in valgt_bort else fil: aarsaker
+        for fil, aarsaker in grunnlag.telles_ikke.items()
+    }
+    vis_aarsaker(st.info, "ℹ️", "Ikke medregnet", ikke_medregnet)
 
 
 def vis_medregnet(
@@ -362,7 +372,7 @@ def skjema_for_avklaring(
 ) -> Avklaring | None:
     """Valgene for ett dokument. None til avklaringen er gyldig."""
     valg = st.radio(
-        f"Avklaring for {fil}",
+        "Avklaring",
         [IKKE_AVKLART, MEDREGN, IKKE_MEDREGN],
         key=f"avklaring {fil} {nokkel}",
         horizontal=True,
@@ -373,14 +383,16 @@ def skjema_for_avklaring(
     if valg == MEDREGN:
         for navn in finn_manglende_datoer(felt_for(grunnlag, fil)):
             datoer[navn] = st.date_input(
-                f"{navn.capitalize()} for {fil}",
+                navn.capitalize(),
                 value=None,
                 min_value=date(1950, 1, 1),
                 format="DD.MM.YYYY",
                 key=f"{navn} {fil} {nokkel}",
             )
     begrunnelse = st.text_area(
-        f"Begrunnelse for {fil} (må fylles ut)", key=f"hvorfor {fil} {nokkel}"
+        "Begrunnelse (må fylles ut)",
+        height=68,  # Minste høyden Streamlit tillater, omtrent to linjer.
+        key=f"hvorfor {fil} {nokkel}",
     ).strip()
     avklaring = Avklaring(
         medregn=valg == MEDREGN,
@@ -394,22 +406,40 @@ def skjema_for_avklaring(
     return None if feil else avklaring
 
 
+def vis_dokumentflagg(flagg: list[Flagg], fil: str) -> None:
+    """Flaggene for ett dokument. Gjelder flagget to, nevnes det andre."""
+    linjer = []
+    for f in flagg:
+        if f.fil == fil:
+            linjer.append(f"- ⚠️ {f.melding}")
+        elif f.fil.startswith(f"{fil}, ") or f.fil.endswith(f", {fil}"):
+            andre = f.fil.removeprefix(f"{fil}, ").removesuffix(f", {fil}")
+            linjer.append(f"- ⚠️ {f.melding} (med {andre})")
+    st.markdown("\n".join(linjer))
+
+
 def vis_avklaringer(
     grunnlag: Beslutningsgrunnlag, nokkel: str
 ) -> dict[str, Avklaring]:
-    """Skjema for hvert dokument som venter. Gir de gyldige avklaringene."""
-    avklaringer, vist = {}, set()
+    """Ett kort for hvert dokument som venter. Gir de gyldige avklaringene."""
+    avklaringer, flaggplasser = {}, {}
     if grunnlag.venter:
         st.subheader("Avklaring")
     # En avklaring kan gi ny motstrid, så listen hentes på nytt til alle er vist.
     while nye := sorted(
-        (aarsaker := avklar(grunnlag, avklaringer).venter).keys() - vist
+        (aarsaker := avklar(grunnlag, avklaringer).venter).keys() - flaggplasser.keys()
     ):
         for fil in nye:
-            st.markdown(f"**{fil}** venter: {', '.join(aarsaker[fil])}")
-            if avklaring := skjema_for_avklaring(grunnlag, fil, nokkel):
-                avklaringer[fil] = avklaring
-            vist.add(fil)
+            with st.container(border=True):
+                st.markdown(f"**{fil} · {', '.join(aarsaker[fil])}**")
+                flaggplasser[fil] = st.empty()
+                if avklaring := skjema_for_avklaring(grunnlag, fil, nokkel):
+                    avklaringer[fil] = avklaring
+    # Flaggene fylles inn til slutt, så de er de samme som under «Flagg».
+    flagg = avklar(grunnlag, avklaringer).flagg
+    for fil, plass in flaggplasser.items():
+        with plass.container():
+            vis_dokumentflagg(flagg, fil)
     return avklaringer
 
 
@@ -447,10 +477,14 @@ def lag_godkjenningsmelding(egne: int, forslag: int, begrunnelse: str) -> str:
 
 
 def lag_beslutningsmelding(
-    person: str, beslutning: str, avklaringer: dict[str, Avklaring]
+    grunnlag: Beslutningsgrunnlag,
+    beslutning: str,
+    avklaringer: dict[str, Avklaring],
 ) -> str:
-    melding = f"✅ Beslutning for {person}: {beslutning}"
-    if beslutning != GODKJENN or not avklaringer:
+    if beslutning != GODKJENN:
+        return f"✅ Beslutning for {grunnlag.person}: {beslutning}"
+    melding = f"✅ Godkjent: {vis_varighet(grunnlag.maaneder)}."
+    if not avklaringer:
         return melding
     linjer = [
         f"- {fil} ({'medregnet' if a.medregn else 'ikke medregnet'}): {a.begrunnelse}"
@@ -484,7 +518,7 @@ def vis_beslutning(
             begrunnelse = st.session_state[f"begrunnelse {nokkel}"].strip()
             melding = lag_godkjenningsmelding(egne, grunnlag.maaneder, begrunnelse)
         else:
-            melding = lag_beslutningsmelding(grunnlag.person, beslutning, avklaringer)
+            melding = lag_beslutningsmelding(grunnlag, beslutning, avklaringer)
         st.success(melding)
 
 
@@ -512,8 +546,13 @@ def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
     st.divider()
     avklaringer = vis_avklaringer(grunnlag, nokkel)
     avklart = avklar(grunnlag, avklaringer)
+    if avklaringer:
+        st.write(
+            f"Forslag etter avklaring: {vis_varighet(avklart.maaneder)} "
+            f"(før: {vis_varighet(grunnlag.maaneder)})."
+        )
     with oversikt:
-        vis_forslag(avklart)
+        vis_forslag(avklart, avklaringer)
         st.divider()
         vis_perioder(avklart.perioder, avklart.venter, avklaringer)
         st.divider()

@@ -103,7 +103,7 @@ def vis_ansattside(person: str, fodselsdato: date) -> None:
         "for hver av dem. La sluttdato stå tom hvis du fortsatt jobber der."
     )
     opplastet = st.file_uploader(
-        "Last opp attester (PDF eller bilde)",
+        "Attester (PDF eller bilde)",
         type=FILTYPER,
         accept_multiple_files=True,
         key=f"opplasting {person}",
@@ -147,10 +147,14 @@ def vis_prosent(prosent: float | None) -> str:
     return f"{prosent:g} %".replace(".", ",")
 
 
-def vis_aarsaker(tittel: str, filer: dict[str, list[str]]) -> None:
+def vis_aarsaker(
+    boks, symbol: str, tittel: str, filer: dict[str, list[str]]
+) -> None:
+    """Viser én linje per dokument i en boks. Tomme lister gir ingen boks."""
     if filer:
-        linjer = [f"- {fil} ({', '.join(filer[fil])})" for fil in sorted(filer)]
-        st.markdown("\n".join([f"{tittel}:", "", *linjer]))
+        linjer = [f"{fil}: {', '.join(filer[fil])}" for fil in sorted(filer)]
+        # To mellomrom før linjeskiftet gir ny linje i Markdown.
+        boks("  \n".join([f"**{tittel}**", *linjer]), icon=symbol)
 
 
 def vis_forslag(grunnlag: Beslutningsgrunnlag) -> None:
@@ -159,13 +163,8 @@ def vis_forslag(grunnlag: Beslutningsgrunnlag) -> None:
     forslag = f"{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}"
     etikett = "Foreløpig ansiennitet" if grunnlag.venter else "Ansiennitet"
     st.metric(etikett, forslag)
-    if grunnlag.venter:
-        st.warning(
-            "Foreløpig forslag. Ett eller flere dokumenter venter på avklaring.",
-            icon="⚠️",
-        )
-    vis_aarsaker("Venter på avklaring", grunnlag.venter)
-    vis_aarsaker("Ikke medregnet", grunnlag.telles_ikke)
+    vis_aarsaker(st.warning, "⚠️", "Venter på avklaring", grunnlag.venter)
+    vis_aarsaker(st.info, "ℹ️", "Ikke medregnet", grunnlag.telles_ikke)
 
 
 def vis_perioder(perioder: list[Periode], venter: dict[str, list[str]]) -> None:
@@ -180,7 +179,7 @@ def vis_perioder(perioder: list[Periode], venter: dict[str, list[str]]) -> None:
             "Start": vis_dato(p.start),
             "Slutt": vis_dato(p.slutt),
             "Stillingsprosent": vis_prosent(p.stillingsprosent),
-            "Medregnet": "Nei, venter på avklaring" if p.fil in venter else "Ja",
+            "Medregnet": "Venter" if p.fil in venter else "Ja",
         }
         for p in perioder
     ]
@@ -199,47 +198,47 @@ def vis_flagg(flagg: list[Flagg]) -> None:
         st.markdown("\n".join(f"- ⚠️ {melding}" for melding in meldinger))
 
 
-def vis_egenerklaering(
-    oppgitt: Egenerklaering, felt: dict[str, Felt] | None
-) -> None:
-    """Det den ansatte oppga, ved siden av det som ble funnet i attesten."""
-    oppgitte = {
+def vis_oppgitt(oppgitt: Egenerklaering) -> dict[str, str]:
+    """Det den ansatte oppga, for hver av radene i tabellen."""
+    slutt = vis_dato(oppgitt.slutt) if oppgitt.slutt else "Ikke oppgitt"
+    return {
+        "navn": "–",
         "arbeidsgiver": oppgitt.arbeidsgiver,
         "startdato": vis_dato(oppgitt.start),
-        "sluttdato": vis_dato(oppgitt.slutt) if oppgitt.slutt else "Ikke oppgitt",
+        "sluttdato": slutt,
+        "stillingsprosent": "–",
     }
-    rader = [
-        {
-            "Opplysning": navn.capitalize(),
-            "Oppgitt av den ansatte": verdi,
-            "Funnet i attesten": (felt[navn].verdi or "Ikke funnet")
-            if felt
-            else "Ikke lest",
-        }
-        for navn, verdi in oppgitte.items()
-    ]
-    st.table(rader, hide_index=True)
 
 
-def vis_sikkerhet(felt: Felt) -> str:
+def vis_sikkerhet(felt: Felt, metode: str) -> str:
+    if felt.verdi is None:
+        return "–"
+    # Vanlig kode har ingen målt sikkerhet.
+    if metode == "Vanlig kode":
+        return metode
     # Rundes ned, så 79,7 ikke vises som 80. round fjerner flyttallsstøy (57,999...).
     prosent = f"{math.floor(round(felt.sikkerhet * 100, 6))} %"
-    # Samme vilkår som flaggene: et felt uten verdi mangler, det er ikke usikkert.
-    if felt.verdi is not None and felt.sikkerhet < TERSKEL:
-        return f"{prosent} ⚠️ Usikker"
-    return prosent
+    return f"{prosent} ⚠️ Usikker" if felt.sikkerhet < TERSKEL else prosent
 
 
-def vis_felt(felt: dict[str, Felt]) -> None:
-    rader = [
-        {
-            "Felt": navn.capitalize(),
-            "Verdi": felt[navn].verdi or "Ikke funnet",
-            "Sikkerhet": vis_sikkerhet(felt[navn]),
-            "Funnet her i dokumentet": felt[navn].kilde or "Ikke funnet",
-        }
-        for navn in FELTNAVN
-    ]
+def vis_felt(
+    felt: dict[str, Felt] | None,
+    metode: str | None,
+    oppgitt: Egenerklaering | None,
+) -> None:
+    """Én tabell per dokument. felt er None når dokumentet ikke ble lest."""
+    rader = []
+    for navn in FELTNAVN:
+        rad = {"Opplysning": navn.capitalize()}
+        if oppgitt:
+            rad["Oppgitt av den ansatte"] = vis_oppgitt(oppgitt)[navn]
+        if felt:
+            rad["Funnet i attesten"] = felt[navn].verdi or "Ikke funnet"
+            rad["Sikkerhet"] = vis_sikkerhet(felt[navn], metode)
+        else:
+            rad["Funnet i attesten"] = "Ikke lest"
+            rad["Sikkerhet"] = "–"
+        rader.append(rad)
     st.table(rader, hide_index=True)
 
 
@@ -264,7 +263,7 @@ def vis_dokumenter(
     for nummer, (navn, kilde) in enumerate(filer):
         lest_med = grunnlag.metode.get(navn, "Ikke lest")
         with st.expander(f"{navn} (Lest med: {lest_med})"):
-            dokumentkolonne, feltkolonne = st.columns([3, 2])
+            dokumentkolonne, feltkolonne = st.columns(2)
             with dokumentkolonne:
                 innhold = les_innhold(kilde)
                 vis_dokument(navn, innhold)
@@ -277,11 +276,10 @@ def vis_dokumenter(
                 )
             with feltkolonne:
                 felt = grunnlag.dokumenter.get(navn)
-                if navn in egenerklaeringer:
-                    vis_egenerklaering(egenerklaeringer[navn], felt)
-                if felt:
-                    vis_felt(felt)
-                else:
+                oppgitt = egenerklaeringer.get(navn)
+                if felt or oppgitt:
+                    vis_felt(felt, grunnlag.metode.get(navn), oppgitt)
+                if not felt:
                     st.write("Ingen felt er hentet ut. Se flaggene.")
 
 

@@ -36,6 +36,7 @@ ansiennitet-ki-demo/
   README.md
   .gitignore
   requirements.txt
+  .streamlit/config.toml  # lyst tema, hovedfarge og skjult utviklermeny
   app.py                  # Streamlit-sidene for den ansatte og saksbehandleren
   lag_testattester.py     # lager falske attester
   mal_treffsikkerhet.py   # måler vanlig kode og KI mot fasiten

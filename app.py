@@ -47,6 +47,13 @@ EGEN_BEREGNING = "Godkjenn med egen beregning"
 IKKE_AVKLART = "Ikke avklart"
 MEDREGN = "Medregn"
 IKKE_MEDREGN = "Ikke medregn"
+# Det den ansatte ser i tabellen for dokumentene en beslutning gjelder.
+STATUS_ETTER_BESLUTNING = {
+    GODKJENN: "Behandlet",
+    EGEN_BEREGNING: "Behandlet",
+    BE_OM_MER: "Trenger mer dokumentasjon",
+    AVVIS: "Avvist",
+}
 
 
 def finn_skjemafeil(start_tekst: str, slutt_tekst: str) -> list[str]:
@@ -110,21 +117,42 @@ def vis_status(felt: dict[str, Felt] | None, oppgitt: Egenerklaering) -> str:
     return status[0].upper() + status[1:]
 
 
+def vis_vedtak(vedtak: dict) -> None:
+    """Resultatet for den ansatte. Begrunnelsen for en godkjenning vises ikke."""
+    if vedtak["valg"] in (GODKJENN, EGEN_BEREGNING):
+        varighet = vis_varighet(vedtak["maaneder"])
+        st.success(f"Saken er behandlet. Ansiennitet: {varighet}.", icon="✅")
+    elif vedtak["valg"] == BE_OM_MER:
+        melding = "Saksbehandleren ber om mer dokumentasjon:"
+        st.warning(f"{melding}\n\n{vedtak['begrunnelse']}", icon="⚠️")
+    else:
+        st.error(f"Saken er avvist:\n\n{vedtak['begrunnelse']}", icon="❌")
+
+
 def vis_innsendte(
     person: str, fodselsdato: date, innsendte: list[InnsendtFil]
 ) -> None:
     filer = [(f.navn, BytesIO(f.innhold)) for f in innsendte]
     grunnlag = behandle(person, fodselsdato, filer)
+    vedtak = st.session_state.get("vedtak", {}).get(person)
+    if vedtak:
+        vis_vedtak(vedtak)
     st.subheader("Innsendte attester")
-    rader = [
-        {
-            "Dokument": f.navn,
-            "Arbeidsgiver": f.egenerklaering.arbeidsgiver,
-            "Periode": vis_periode(f.egenerklaering),
-            "Status": vis_status(grunnlag.dokumenter.get(f.navn), f.egenerklaering),
-        }
-        for f in innsendte
-    ]
+    rader = []
+    for f in innsendte:
+        # Samme objekt, ikke bare samme navn: en ny innsending er ikke behandlet.
+        if vedtak and any(f is behandlet for behandlet in vedtak["filer"]):
+            status = STATUS_ETTER_BESLUTNING[vedtak["valg"]]
+        else:
+            status = vis_status(grunnlag.dokumenter.get(f.navn), f.egenerklaering)
+        rader.append(
+            {
+                "Dokument": f.navn,
+                "Arbeidsgiver": f.egenerklaering.arbeidsgiver,
+                "Periode": vis_periode(f.egenerklaering),
+                "Status": status,
+            }
+        )
     st.table(rader, hide_index=True)
 
 
@@ -496,9 +524,13 @@ def lag_beslutningsmelding(
 def vis_beslutning(
     grunnlag: Beslutningsgrunnlag,
     avklaringer: dict[str, Avklaring],
+    innsendte: list[InnsendtFil],
     nokkel: str,
 ) -> None:
-    """Lar saksbehandleren velge. En ny nokkel nullstiller valgene."""
+    """Lar saksbehandleren velge. En ny nokkel nullstiller valgene.
+
+    Beslutningen lagres for den ansatte bare når innsendte filer er behandlet.
+    """
     st.subheader("Beslutning")
     valg = [GODKJENN, EGEN_BEREGNING, BE_OM_MER, AVVIS]
     if grunnlag.venter:
@@ -514,11 +546,22 @@ def vis_beslutning(
         egne = velg_egen_beregning(grunnlag.maaneder, nokkel)
     oppfylt = sjekk_krav(beslutning, nokkel)
     if st.button("Lagre beslutning", disabled=not oppfylt, key=f"lagre {nokkel}"):
-        if beslutning == EGEN_BEREGNING:
+        begrunnelse = ""
+        if beslutning != GODKJENN:
             begrunnelse = st.session_state[f"begrunnelse {nokkel}"].strip()
+        if beslutning == EGEN_BEREGNING:
+            maaneder = egne
             melding = lag_godkjenningsmelding(egne, grunnlag.maaneder, begrunnelse)
         else:
+            maaneder = grunnlag.maaneder
             melding = lag_beslutningsmelding(grunnlag, beslutning, avklaringer)
+        if innsendte:
+            st.session_state.setdefault("vedtak", {})[grunnlag.person] = {
+                "valg": beslutning,
+                "maaneder": maaneder,
+                "begrunnelse": begrunnelse,
+                "filer": innsendte,
+            }
         st.success(melding)
 
 
@@ -560,7 +603,10 @@ def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
     if grunnlag.venter:
         st.divider()
     # En endret avklaring gir et nytt forslag, så beslutningen nullstilles.
-    vis_beslutning(avklart, avklaringer, f"{nokkel} {avklaringer}")
+    innsendte = []
+    if valg == INNSENDT:
+        innsendte = st.session_state["innsendinger"][person]
+    vis_beslutning(avklart, avklaringer, innsendte, f"{nokkel} {avklaringer}")
 
 
 def velg_bruker(personer: list[str]) -> str:

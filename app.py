@@ -1,6 +1,7 @@
 """Streamlit-sidene for den ansatte og saksbehandleren."""
 
 import math
+import re
 from datetime import date
 from io import BytesIO
 
@@ -73,27 +74,56 @@ def skjema_for_fil(fil: BytesIO) -> InnsendtFil | None:
     return InnsendtFil(fil.name, les_innhold(fil), oppgitt)
 
 
-def vis_kvittering(
-    person: str, fodselsdato: date, innsending: list[InnsendtFil]
+def ramse_opp(ord: list[str]) -> str:
+    """«a», «a og b» eller «a, b og c»."""
+    return " og ".join(filter(None, [", ".join(ord[:-1]), ord[-1]]))
+
+
+def vis_status(felt: dict[str, Felt] | None, oppgitt: Egenerklaering) -> str:
+    """Kort status til den ansatte om det som mangler, aldri om avvik."""
+    if felt is None:
+        return "Til manuell behandling"
+    mangler, uleste = [], []
+    for melding in finn_mangler(felt, oppgitt):
+        # Meldingene har formen «Vi ... <feltnavn> i denne attesten».
+        navn = melding.removesuffix(" i denne attesten").split()[-1]
+        (mangler if melding.startswith("Vi fant") else uleste).append(navn)
+    deler = []
+    if mangler:
+        deler.append(f"mangler {ramse_opp(mangler)}")
+    if uleste:
+        deler.append(f"kunne ikke lese {ramse_opp(uleste)}")
+    status = "; ".join(deler) or "til behandling"
+    return status[0].upper() + status[1:]
+
+
+def vis_innsendte(
+    person: str, fodselsdato: date, innsendte: list[InnsendtFil]
 ) -> None:
-    """Viser bare det som mangler, aldri avvik mellom egenerklæring og attest."""
-    st.subheader("Kvittering for siste innsending")
-    st.success("✅ Innsendingen er mottatt.")
-    filer = [(f.navn, BytesIO(f.innhold)) for f in innsending]
+    filer = [(f.navn, BytesIO(f.innhold)) for f in innsendte]
     grunnlag = behandle(person, fodselsdato, filer)
-    for fil in innsending:
-        st.markdown(f"**{fil.navn}**")
-        if fil.navn not in grunnlag.dokumenter:
-            st.markdown(
-                "- ⚠️ Vi klarte ikke å lese dette dokumentet. "
-                "Saksbehandleren må lese det manuelt."
-            )
-            continue
-        mangler = finn_mangler(grunnlag.dokumenter[fil.navn], fil.egenerklaering)
-        if mangler:
-            st.markdown("\n".join(f"- ⚠️ {melding}" for melding in mangler))
-        else:
-            st.markdown("Vi fant alt vi trengte i denne attesten.")
+    st.subheader("Innsendte attester")
+    rader = [
+        {
+            "Dokument": f.navn,
+            "Arbeidsgiver": f.egenerklaering.arbeidsgiver,
+            "Periode": vis_periode(f.egenerklaering),
+            "Status": vis_status(grunnlag.dokumenter.get(f.navn), f.egenerklaering),
+        }
+        for f in innsendte
+    ]
+    st.table(rader, hide_index=True)
+
+
+def send_inn(person: str, nye: list[InnsendtFil]) -> None:
+    """Legger filene til i listen og tømmer opplastingsfeltet."""
+    innsendinger = st.session_state.setdefault("innsendinger", {})
+    alle = innsendinger.get(person, []) + nye
+    # Samme filnavn beholder plassen sin, men får det nyeste innholdet.
+    innsendinger[person] = list({f.navn: f for f in alle}.values())
+    # En ny key gir et tomt opplastingsfelt.
+    st.session_state["antall_innsendt"] = st.session_state.get("antall_innsendt", 0) + 1
+    st.rerun()
 
 
 def vis_ansattside(person: str, fodselsdato: date) -> None:
@@ -106,18 +136,18 @@ def vis_ansattside(person: str, fodselsdato: date) -> None:
         "Attester (PDF eller bilde)",
         type=FILTYPER,
         accept_multiple_files=True,
-        key=f"opplasting {person}",
+        key=f"opplasting {person} {st.session_state.get('antall_innsendt', 0)}",
     )
     skjemaer = [skjema_for_fil(fil) for fil in opplastet]
     like_navn = len({fil.name for fil in opplastet}) < len(opplastet)
     if like_navn:
         st.markdown("⚠️ To filer har samme navn. Fjern eller gi nytt navn til én.")
     klar = bool(skjemaer) and all(skjemaer) and not like_navn
-    innsendinger = st.session_state.setdefault("innsendinger", {})
     if st.button("Send inn", disabled=not klar):
-        innsendinger[person] = skjemaer
-    if person in innsendinger:
-        vis_kvittering(person, fodselsdato, innsendinger[person])
+        send_inn(person, skjemaer)
+    if person in st.session_state.get("innsendinger", {}):
+        vis_innsendte(person, fodselsdato, st.session_state["innsendinger"][person])
+        st.success("✅ Innsendingen er mottatt.")
 
 
 def velg_filer(
@@ -145,6 +175,21 @@ def vis_prosent(prosent: float | None) -> str:
     if prosent is None:
         return "Ikke avklart"
     return f"{prosent:g} %".replace(".", ",")
+
+
+def vis_periode(oppgitt: Egenerklaering) -> str:
+    if oppgitt.slutt is None:
+        return f"fra {vis_dato(oppgitt.start)}"
+    return f"{vis_dato(oppgitt.start)}–{vis_dato(oppgitt.slutt)}"
+
+
+def vis_funnet(navn: str, verdi: str | None) -> str:
+    if verdi is None:
+        return "Ikke funnet"
+    # KI gir stillingsprosenten som et tall, vanlig kode med prosenttegn.
+    if navn == "stillingsprosent" and re.fullmatch(r"\d+(?:[.,]\d+)?", verdi):
+        return f"{verdi.replace('.', ',')} %"
+    return verdi
 
 
 def vis_aarsaker(
@@ -210,12 +255,13 @@ def vis_oppgitt(oppgitt: Egenerklaering) -> dict[str, str]:
     }
 
 
-def vis_sikkerhet(felt: Felt, metode: str) -> str:
+def vis_metode(metode: str | None) -> str:
+    return {"Vanlig kode": "Kode", None: "Ikke lest"}.get(metode, metode)
+
+
+def vis_sikkerhet(felt: Felt) -> str:
     if felt.verdi is None:
         return "–"
-    # Vanlig kode har ingen målt sikkerhet.
-    if metode == "Vanlig kode":
-        return metode
     # Rundes ned, så 79,7 ikke vises som 80. round fjerner flyttallsstøy (57,999...).
     prosent = f"{math.floor(round(felt.sikkerhet * 100, 6))} %"
     return f"{prosent} ⚠️ Usikker" if felt.sikkerhet < TERSKEL else prosent
@@ -232,12 +278,12 @@ def vis_felt(
         rad = {"Opplysning": navn.capitalize()}
         if oppgitt:
             rad["Oppgitt av den ansatte"] = vis_oppgitt(oppgitt)[navn]
-        if felt:
-            rad["Funnet i attesten"] = felt[navn].verdi or "Ikke funnet"
-            rad["Sikkerhet"] = vis_sikkerhet(felt[navn], metode)
-        else:
-            rad["Funnet i attesten"] = "Ikke lest"
-            rad["Sikkerhet"] = "–"
+        rad["Funnet i attesten"] = (
+            vis_funnet(navn, felt[navn].verdi) if felt else "Ikke lest"
+        )
+        # Bare KI gir en målt sikkerhet.
+        if metode == "KI":
+            rad["Sikkerhet"] = vis_sikkerhet(felt[navn])
         rader.append(rad)
     st.table(rader, hide_index=True)
 
@@ -261,7 +307,7 @@ def vis_dokumenter(
 ) -> None:
     st.subheader("Dokumenter")
     for nummer, (navn, kilde) in enumerate(filer):
-        lest_med = grunnlag.metode.get(navn, "Ikke lest")
+        lest_med = vis_metode(grunnlag.metode.get(navn))
         with st.expander(f"{navn} (Lest med: {lest_med})"):
             dokumentkolonne, feltkolonne = st.columns(2)
             with dokumentkolonne:

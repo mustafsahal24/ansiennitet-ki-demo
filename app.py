@@ -30,7 +30,7 @@ from ansiennitet.pipeline import (
 )
 from ansiennitet.regler import (
     TERSKEL,
-    finn_manglende_datoer,
+    finn_datoer_til_avklaring,
     finn_mangler,
     tolk_dato,
 )
@@ -409,11 +409,15 @@ def skjema_for_avklaring(
         return None
     datoer = {}
     if valg == MEDREGN:
-        for navn in finn_manglende_datoer(felt_for(grunnlag, fil)):
+        til_avklaring = finn_datoer_til_avklaring(felt_for(grunnlag, fil))
+        for navn, forslag in til_avklaring.items():
+            # Grensene utvides om forslaget er utenfor, ellers feiler datofeltet.
+            tidligst, senest = date(1950, 1, 1), date(date.today().year + 10, 12, 31)
             datoer[navn] = st.date_input(
                 navn.capitalize(),
-                value=None,
-                min_value=date(1950, 1, 1),
+                value=forslag,
+                min_value=min(tidligst, forslag or tidligst),
+                max_value=max(senest, forslag or senest),
                 format="DD.MM.YYYY",
                 key=f"{navn} {fil} {nokkel}",
             )

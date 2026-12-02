@@ -26,7 +26,7 @@ from ansiennitet.models import (
 )
 from ansiennitet.regler import (
     FOR_18_AAR,
-    finn_manglende_datoer,
+    finn_datoer_til_avklaring,
     finn_motstrid,
     finn_overlapp,
     finn_ventearsaker,
@@ -135,6 +135,7 @@ def avklar(
         if feil := finn_avklaringsfeil(grunnlag, filnavn, avklaring):
             raise ValueError(f"{filnavn}: {', '.join(feil)}")
         nytt.venter.pop(filnavn, None)
+        nytt.telles_ikke.pop(filnavn, None)
         if avklaring.medregn:
             _sett_inn_periode(nytt, filnavn, avklaring)
         else:
@@ -149,7 +150,7 @@ def _lag_avklart_periode(
     """Samme regler som for attesten, med datoene saksbehandleren har fylt inn."""
     felt = dict(felt_for(grunnlag, filnavn))
     oppgitt = {"startdato": avklaring.startdato, "sluttdato": avklaring.sluttdato}
-    for navn in finn_manglende_datoer(felt):
+    for navn in finn_datoer_til_avklaring(felt):
         if oppgitt[navn]:
             felt[navn] = Felt(f"{oppgitt[navn]:%d.%m.%Y}", 1.0)
     return lag_periode(filnavn, felt, grunnlag.fodselsdato)
@@ -234,19 +235,21 @@ def _vurder_fil(
         grunnlag.perioder.append(periode)
     if aarsaker := finn_ventearsaker(periodeflagg):
         grunnlag.venter[filnavn] = aarsaker
-    if Flagg(filnavn, FOR_18_AAR) in periodeflagg:
+    # Venter dokumentet, kan det ikke avvises på grunn av alder ennå.
+    if Flagg(filnavn, FOR_18_AAR) in periodeflagg and not aarsaker:
         grunnlag.telles_ikke[filnavn] = ["hele perioden er før fylte 18 år"]
     grunnlag.flagg += periodeflagg + sjekk_navn(filnavn, felt, grunnlag.person)
 
 
 def _vurder_samlet(grunnlag: Beslutningsgrunnlag) -> None:
-    """Flagger overlapp, holder motstrid utenfor og regner ut månedene."""
+    """Flagger overlapp, lar motstrid vente og teller dem som ikke venter."""
     perioder = grunnlag.perioder
     grunnlag.flagg += finn_overlapp(perioder)
-    motstrid = finn_motstrid(perioder)
-    for periode in motstrid:
+    for periode in finn_motstrid(perioder):
         grunnlag.venter.setdefault(periode.fil, []).append("motstrid")
-    grunnlag.maaneder = regn_maaneder([p for p in perioder if p not in motstrid])
+    grunnlag.maaneder = regn_maaneder(
+        [p for p in perioder if p.fil not in grunnlag.venter]
+    )
 
 
 def _les_json(filnavn: str) -> dict:

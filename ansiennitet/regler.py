@@ -22,6 +22,10 @@ HINDRER_TELLING = {
     "Sluttdato er ugyldig",
     "Sluttdato er frem i tid",
     "Sluttdato er før startdato",
+    # En usikker dato endrer ansienniteten hvis den er feil, så et menneske må
+    # ta stilling til den. Usikkert navn og stillingsprosent endrer den ikke.
+    "Startdato er usikker",
+    "Sluttdato er usikker",
 }
 
 
@@ -61,19 +65,21 @@ def lag_periode(
     return periode, [Flagg(fil, melding) for melding in meldinger]
 
 
-def finn_manglende_datoer(felt: dict[str, Felt]) -> list[str]:
-    """Datofeltene saksbehandleren må fylle inn før dokumentet kan telles."""
-    start = tolk_dato(felt["startdato"].verdi)
-    slutt = tolk_dato(felt["sluttdato"].verdi)
-    i_dag = date.today()
+def finn_datoer_til_avklaring(felt: dict[str, Felt]) -> dict[str, date | None]:
+    """Datofeltene saksbehandleren må ta stilling til, med forslag fra attesten.
+
+    Forslaget er datoen som ble funnet når den er usikker, ellers None.
+    """
+    datoer = {navn: tolk_dato(felt[navn].verdi) for navn in DATOFELT}
+    start, slutt = datoer.values()
     # Står datoene i feil rekkefølge, vet vi ikke hvilken av dem som er feil.
-    if start and slutt and slutt < start:
-        return list(DATOFELT)
-    return [
-        navn
-        for navn, dato in zip(DATOFELT, (start, slutt))
-        if dato is None or dato > i_dag
-    ]
+    feil_rekkefolge = bool(start and slutt and slutt < start)
+    til_avklaring = {}
+    for navn, dato in datoer.items():
+        usikker = felt[navn].sikkerhet < TERSKEL
+        if dato is None or dato > date.today() or feil_rekkefolge or usikker:
+            til_avklaring[navn] = dato if usikker else None
+    return til_avklaring
 
 
 def sjekk_navn(fil: str, felt: dict[str, Felt], person: str) -> list[Flagg]:

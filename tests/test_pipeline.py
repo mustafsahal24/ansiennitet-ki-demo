@@ -53,15 +53,18 @@ def behandle_perioder(monkeypatch):
 
     def kjor(**dokumenter):
         felt = {}
-        for fil, (arbeidsgiver, start, slutt) in dokumenter.items():
+        for fil, (arbeidsgiver, start, slutt, *prosent) in dokumenter.items():
             verdier = {
                 "navn": "Test Person",
                 "arbeidsgiver": arbeidsgiver,
                 "startdato": start,
                 "sluttdato": slutt,
-                "stillingsprosent": "100",
+                "stillingsprosent": prosent[0] if prosent else "100",
             }
-            felt[fil] = {navn: Felt(verdi, 1.0) for navn, verdi in verdier.items()}
+            felt[fil] = {
+                navn: verdi if isinstance(verdi, Felt) else Felt(verdi, 1.0)
+                for navn, verdi in verdier.items()
+            }
         monkeypatch.setattr(
             pipeline, "_hent_felt", lambda fil, *_: (felt[fil], "Vanlig kode")
         )
@@ -220,3 +223,52 @@ def test_ny_motstrid_etter_avklaring_venter(behandle_perioder):
     avklart = avklar(grunnlag, {"b": medregn(start=date(2019, 2, 1))})
     assert avklart.venter == {"a": ["motstrid"]}
     assert avklart.maaneder == 11
+
+
+def usikker(verdi):
+    return Felt(verdi, 0.5)
+
+
+@pytest.mark.parametrize(
+    "start, slutt, aarsak",
+    [
+        (usikker("01.01.2019"), "30.06.2019", "startdato er usikker"),
+        ("01.01.2019", usikker("30.06.2019"), "sluttdato er usikker"),
+    ],
+)
+def test_usikker_dato_venter(behandle_perioder, start, slutt, aarsak):
+    grunnlag = behandle_perioder(
+        a=("Lia AS", start, slutt),
+        b=("Solstua", "01.01.2021", "31.03.2021"),
+    )
+    assert grunnlag.venter == {"a": [aarsak]}
+    assert grunnlag.maaneder == 3
+
+
+def test_usikker_stillingsprosent_venter_ikke(behandle_perioder):
+    grunnlag = behandle_perioder(
+        a=("Lia AS", "01.01.2019", "30.06.2019", usikker("60"))
+    )
+    assert (grunnlag.venter, grunnlag.maaneder) == ({}, 6)
+
+
+@pytest.mark.parametrize(
+    "dato, maaneder", [(date(2019, 3, 1), 10), (date(2019, 1, 1), 12)]
+)
+def test_usikker_startdato_rettes_eller_bekreftes(behandle_perioder, dato, maaneder):
+    grunnlag = behandle_perioder(a=("Lia AS", usikker("01.01.2019"), "31.12.2019"))
+    avklart = avklar(grunnlag, {"a": medregn(start=dato)})
+    assert (avklart.venter, avklart.maaneder) == ({}, maaneder)
+
+
+def test_usikker_dato_maa_fylles_inn_for_aa_medregne(behandle_perioder):
+    grunnlag = behandle_perioder(a=("Lia AS", usikker("01.01.2019"), "31.12.2019"))
+    with pytest.raises(ValueError, match="startdato er usikker"):
+        avklar(grunnlag, {"a": medregn()})
+
+
+def test_usikker_dato_kan_ikke_avvise_paa_alder(behandle_perioder):
+    grunnlag = behandle_perioder(a=("Lia AS", "01.01.2007", usikker("31.12.2007")))
+    assert grunnlag.telles_ikke == {}
+    avklart = avklar(grunnlag, {"a": medregn(slutt=date(2008, 12, 31))})
+    assert (avklart.telles_ikke, avklart.maaneder) == ({}, 12)

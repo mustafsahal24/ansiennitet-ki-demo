@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+from dataclasses import replace
 from datetime import date
 from io import BytesIO
 from pathlib import Path
@@ -14,9 +15,18 @@ from azure.core.exceptions import (
 )
 
 from ansiennitet.lesing import har_tekst, les_innhold, les_tekst
-from ansiennitet.models import Beslutningsgrunnlag, Egenerklaering, Felt, Flagg
+from ansiennitet.models import (
+    FELTNAVN,
+    Avklaring,
+    Beslutningsgrunnlag,
+    Egenerklaering,
+    Felt,
+    Flagg,
+    Periode,
+)
 from ansiennitet.regler import (
     FOR_18_AAR,
+    finn_manglende_datoer,
     finn_motstrid,
     finn_overlapp,
     finn_ventearsaker,
@@ -79,7 +89,9 @@ def behandle(
 ) -> Beslutningsgrunnlag:
     """Lager beslutningsgrunnlaget av (filnavn, filsti eller filobjekt)-par."""
     egenerklaeringer = egenerklaeringer or {}
-    grunnlag = Beslutningsgrunnlag(person, perioder=[], flagg=[], maaneder=0)
+    grunnlag = Beslutningsgrunnlag(
+        person, perioder=[], flagg=[], maaneder=0, fodselsdato=fodselsdato
+    )
     for filnavn, kilde in filer:
         felt = _les_fil(grunnlag, filnavn, kilde, bruk_ki)
         if felt is None:
@@ -90,6 +102,87 @@ def behandle(
             grunnlag.flagg += sammenlign_egenerklaering(filnavn, felt, oppgitt)
     _vurder_samlet(grunnlag)
     return grunnlag
+
+
+def felt_for(grunnlag: Beslutningsgrunnlag, filnavn: str) -> dict[str, Felt]:
+    """Feltene fra dokumentet. Tomme felt hvis det ikke ble lest."""
+    tomme = {navn: Felt(None, 0.0) for navn in FELTNAVN}
+    return grunnlag.dokumenter.get(filnavn, tomme)
+
+
+def finn_avklaringsfeil(
+    grunnlag: Beslutningsgrunnlag, filnavn: str, avklaring: Avklaring
+) -> list[str]:
+    """Det som hindrer at avklaringen kan brukes."""
+    feil = [] if avklaring.begrunnelse.strip() else ["begrunnelse mangler"]
+    if avklaring.medregn:
+        _, flagg = _lag_avklart_periode(grunnlag, filnavn, avklaring)
+        feil += finn_ventearsaker(flagg)
+    return feil
+
+
+def avklar(
+    grunnlag: Beslutningsgrunnlag, avklaringer: dict[str, Avklaring]
+) -> Beslutningsgrunnlag:
+    """Et nytt grunnlag med avklaringene tatt med. Det opprinnelige endres ikke."""
+    nytt = replace(
+        grunnlag,
+        perioder=list(grunnlag.perioder),
+        venter=dict(grunnlag.venter),
+        telles_ikke=dict(grunnlag.telles_ikke),
+    )
+    for filnavn, avklaring in avklaringer.items():
+        if feil := finn_avklaringsfeil(grunnlag, filnavn, avklaring):
+            raise ValueError(f"{filnavn}: {', '.join(feil)}")
+        nytt.venter.pop(filnavn, None)
+        if avklaring.medregn:
+            _sett_inn_periode(nytt, filnavn, avklaring)
+        else:
+            nytt.telles_ikke[filnavn] = [avklaring.begrunnelse]
+    _regn_paa_nytt(nytt, avklaringer)
+    return nytt
+
+
+def _lag_avklart_periode(
+    grunnlag: Beslutningsgrunnlag, filnavn: str, avklaring: Avklaring
+) -> tuple[Periode | None, list[Flagg]]:
+    """Samme regler som for attesten, med datoene saksbehandleren har fylt inn."""
+    felt = dict(felt_for(grunnlag, filnavn))
+    oppgitt = {"startdato": avklaring.startdato, "sluttdato": avklaring.sluttdato}
+    for navn in finn_manglende_datoer(felt):
+        if oppgitt[navn]:
+            felt[navn] = Felt(f"{oppgitt[navn]:%d.%m.%Y}", 1.0)
+    return lag_periode(filnavn, felt, grunnlag.fodselsdato)
+
+
+def _sett_inn_periode(
+    grunnlag: Beslutningsgrunnlag, filnavn: str, avklaring: Avklaring
+) -> None:
+    periode, flagg = _lag_avklart_periode(grunnlag, filnavn, avklaring)
+    # Perioden beholder plassen sin, så tabellen og flaggene står i samme rekkefølge.
+    filer = [p.fil for p in grunnlag.perioder]
+    plass = filer.index(filnavn) if filnavn in filer else len(filer)
+    grunnlag.perioder = [p for p in grunnlag.perioder if p.fil != filnavn]
+    if periode:
+        grunnlag.perioder.insert(plass, periode)
+    elif Flagg(filnavn, FOR_18_AAR) in flagg:
+        grunnlag.telles_ikke[filnavn] = ["hele perioden er før fylte 18 år"]
+
+
+def _regn_paa_nytt(
+    grunnlag: Beslutningsgrunnlag, avklaringer: dict[str, Avklaring]
+) -> None:
+    """Flagger ny overlapp, lar ny motstrid vente og teller månedene."""
+    aktive = [p for p in grunnlag.perioder if p.fil not in grunnlag.telles_ikke]
+    nye_flagg = [f for f in finn_overlapp(aktive) if f not in grunnlag.flagg]
+    grunnlag.flagg = grunnlag.flagg + nye_flagg
+    for periode in finn_motstrid(aktive):
+        aarsaker = grunnlag.venter.get(periode.fil, [])
+        if periode.fil not in avklaringer and "motstrid" not in aarsaker:
+            grunnlag.venter[periode.fil] = [*aarsaker, "motstrid"]
+    grunnlag.maaneder = regn_maaneder(
+        [p for p in aktive if p.fil not in grunnlag.venter]
+    )
 
 
 def _les_fil(

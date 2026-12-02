@@ -1,11 +1,13 @@
+from copy import deepcopy
 from datetime import date
 from io import BytesIO
 
 import pytest
 
 from ansiennitet import pipeline, uthenting
-from ansiennitet.models import Felt, Flagg
+from ansiennitet.models import Avklaring, Felt, Flagg
 from ansiennitet.pipeline import (
+    avklar,
     behandle,
     finn_testattester,
     les_fodselsdatoer,
@@ -131,3 +133,90 @@ def test_metode(uten_nett, person, fil, metode):
 def test_skannet_dokument_flagges_uten_ki(person, fil):
     flagg = behandle_testattester(person, bruk_ki=False).flagg
     assert Flagg(fil, "Dokumentet ser skannet ut og må leses med KI") in flagg
+
+
+def medregn(start=None, slutt=None):
+    return Avklaring(True, slutt, "Fiktiv begrunnelse", start)
+
+
+IKKE_MEDREGN = Avklaring(False, None, "Fiktiv begrunnelse")
+
+
+@pytest.fixture
+def kari(uten_nett):
+    return behandle_testattester("Kari Nordmann", bruk_ki=True)
+
+
+def test_avklaring_med_kari_02(kari):
+    avklart = avklar(kari, {"kari_02.pdf": medregn(), "kari_05.pdf": IKKE_MEDREGN})
+    assert avklart.maaneder == 99
+    assert avklart.venter == {}
+    assert avklart.telles_ikke["kari_05.pdf"] == ["Fiktiv begrunnelse"]
+    # Samme perioder i samme rekkefølge, så ingen flagg dukker opp to ganger.
+    assert [p.fil for p in avklart.perioder] == [p.fil for p in kari.perioder]
+    assert avklart.flagg == kari.flagg
+
+
+def test_begge_ikke_medregnet(kari):
+    avklaringer = {"kari_02.pdf": IKKE_MEDREGN, "kari_05.pdf": IKKE_MEDREGN}
+    avklart = avklar(kari, avklaringer)
+    assert (avklart.maaneder, avklart.venter) == (77, {})
+
+
+def test_begge_medregnet_teller_overlappen_en_gang(kari):
+    slutt = date(2021, 6, 30)
+    avklaringer = {"kari_02.pdf": medregn(), "kari_05.pdf": medregn(slutt=slutt)}
+    # kari_05 (15.08.2019-30.06.2021) dekker hele kari_02 og gir 22 måneder.
+    # 36 (kari_01) + 22 + 41 (kari_03) = 99.
+    assert avklar(kari, avklaringer).maaneder == 99
+
+
+def test_uavklart_dokument_venter_fortsatt(kari):
+    avklart = avklar(kari, {"kari_02.pdf": medregn()})
+    assert avklart.venter == {"kari_05.pdf": ["sluttdato mangler", "motstrid"]}
+    assert avklart.maaneder == 99
+
+
+def test_avklaring_endrer_ikke_det_opprinnelige(kari):
+    foer = deepcopy(kari)
+    avklar(kari, {"kari_02.pdf": medregn(), "kari_05.pdf": IKKE_MEDREGN})
+    assert kari == foer
+
+
+@pytest.mark.parametrize(
+    "avklaring, melding",
+    [
+        (medregn(slutt=date(2019, 1, 1)), "sluttdato er før startdato"),
+        (medregn(slutt=date(2099, 1, 1)), "sluttdato er frem i tid"),
+        (medregn(), "sluttdato mangler"),
+        (Avklaring(False, None, "  "), "begrunnelse mangler"),
+    ],
+)
+def test_ugyldig_avklaring_gir_feil(kari, avklaring, melding):
+    with pytest.raises(ValueError, match=melding):
+        avklar(kari, {"kari_05.pdf": avklaring})
+
+
+def test_ikke_lest_dokument_medregnes_med_datoer_fra_saksbehandler():
+    kari = behandle_testattester("Kari Nordmann", bruk_ki=False)
+    avklaring = medregn(date(2021, 8, 1), date(2024, 12, 31))
+    avklart = avklar(kari, {"kari_03.pdf": avklaring})
+    assert avklart.maaneder == kari.maaneder + 41
+
+
+def test_avklart_periode_foer_18_aar_telles_ikke():
+    kari = behandle_testattester("Kari Nordmann", bruk_ki=False)
+    avklaring = medregn(date(2008, 1, 1), date(2008, 12, 31))
+    avklart = avklar(kari, {"kari_03.pdf": avklaring})
+    assert avklart.maaneder == kari.maaneder
+    assert avklart.telles_ikke["kari_03.pdf"] == ["hele perioden er før fylte 18 år"]
+
+
+def test_ny_motstrid_etter_avklaring_venter(behandle_perioder):
+    grunnlag = behandle_perioder(
+        a=("Lia AS", "01.01.2019", "30.06.2019"),
+        b=("Lia AS", None, "31.12.2019"),
+    )
+    avklart = avklar(grunnlag, {"b": medregn(start=date(2019, 2, 1))})
+    assert avklart.venter == {"a": ["motstrid"]}
+    assert avklart.maaneder == 11

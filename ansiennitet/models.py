@@ -53,6 +53,16 @@ class Flagg:
 
 
 @dataclass
+class Avklaring:
+    """Saksbehandlerens avgjørelse for et dokument som venter."""
+
+    medregn: bool
+    sluttdato: date | None
+    begrunnelse: str
+    startdato: date | None = None
+
+
+@dataclass
 class Beslutningsgrunnlag:
     """Det saksbehandleren får til slutt: perioder, flagg og forslag til ansiennitet."""
 
@@ -60,6 +70,8 @@ class Beslutningsgrunnlag:
     perioder: list[Periode]
     flagg: list[Flagg]
     maaneder: int
+    # Trengs for 18-årsgrensen når en avklaring gir en ny periode.
+    fodselsdato: date
     # Filnavn til feltene som ble funnet i dokumentet.
     dokumenter: dict[str, dict[str, Felt]] = field(default_factory=dict)
     # Filnavn til "Vanlig kode" eller "KI".

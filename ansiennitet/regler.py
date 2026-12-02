@@ -61,6 +61,21 @@ def lag_periode(
     return periode, [Flagg(fil, melding) for melding in meldinger]
 
 
+def finn_manglende_datoer(felt: dict[str, Felt]) -> list[str]:
+    """Datofeltene saksbehandleren må fylle inn før dokumentet kan telles."""
+    start = tolk_dato(felt["startdato"].verdi)
+    slutt = tolk_dato(felt["sluttdato"].verdi)
+    i_dag = date.today()
+    # Står datoene i feil rekkefølge, vet vi ikke hvilken av dem som er feil.
+    if start and slutt and slutt < start:
+        return list(DATOFELT)
+    return [
+        navn
+        for navn, dato in zip(DATOFELT, (start, slutt))
+        if dato is None or dato > i_dag
+    ]
+
+
 def sjekk_navn(fil: str, felt: dict[str, Felt], person: str) -> list[Flagg]:
     """Flagger hvis dokumentet har et annet navn enn personen."""
     navn = felt["navn"].verdi

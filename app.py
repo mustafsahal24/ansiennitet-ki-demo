@@ -10,6 +10,7 @@ import streamlit as st
 from ansiennitet.lesing import les_innhold, tegn_forste_side
 from ansiennitet.models import (
     FELTNAVN,
+    Avklaring,
     Beslutningsgrunnlag,
     Egenerklaering,
     Felt,
@@ -19,12 +20,20 @@ from ansiennitet.models import (
 )
 from ansiennitet.pipeline import (
     BILDEFORMATER,
+    avklar,
     behandle,
+    felt_for,
+    finn_avklaringsfeil,
     finn_testattester,
     les_fodselsdatoer,
     les_testerklaeringer,
 )
-from ansiennitet.regler import TERSKEL, finn_mangler, tolk_dato
+from ansiennitet.regler import (
+    TERSKEL,
+    finn_manglende_datoer,
+    finn_mangler,
+    tolk_dato,
+)
 
 SAKSBEHANDLER = "Saksbehandler"
 TESTFILER = "Testattester"
@@ -35,6 +44,9 @@ GODKJENN = "Godkjenn forslaget"
 BE_OM_MER = "Be om mer dokumentasjon"
 AVVIS = "Avvis forslaget"
 EGEN_BEREGNING = "Godkjenn med egen beregning"
+IKKE_AVKLART = "Ikke avklart"
+MEDREGN = "Medregn"
+IKKE_MEDREGN = "Ikke medregn"
 
 
 def finn_skjemafeil(start_tekst: str, slutt_tekst: str) -> list[str]:
@@ -153,19 +165,19 @@ def vis_ansattside(person: str, fodselsdato: date) -> None:
 
 def velg_filer(
     person: str,
-) -> tuple[list[tuple[str, object]], dict[str, Egenerklaering]]:
-    """Dokumentene saksbehandleren velger, og egenerklæringene som hører til."""
+) -> tuple[str, list[tuple[str, object]], dict[str, Egenerklaering]]:
+    """Dokumentvalget, filene og egenerklæringene som hører til."""
     valg = st.radio("Dokumenter", [TESTFILER, INNSENDT, EGNE_FILER])
     if valg == TESTFILER:
-        return finn_testattester(person), les_testerklaeringer()
+        return valg, finn_testattester(person), les_testerklaeringer()
     if valg == INNSENDT:
         innsending = st.session_state.get("innsendinger", {}).get(person, [])
         filer = [(f.navn, BytesIO(f.innhold)) for f in innsending]
-        return filer, {f.navn: f.egenerklaering for f in innsending}
+        return valg, filer, {f.navn: f.egenerklaering for f in innsending}
     opplastet = st.file_uploader(
         "Last opp PDF-er eller bilder", type=FILTYPER, accept_multiple_files=True
     )
-    return [(fil.name, fil) for fil in opplastet], {}
+    return valg, [(fil.name, fil) for fil in opplastet], {}
 
 
 def vis_dato(dato: date | None) -> str:
@@ -216,7 +228,19 @@ def vis_forslag(grunnlag: Beslutningsgrunnlag) -> None:
     vis_aarsaker(st.info, "ℹ️", "Ikke medregnet", grunnlag.telles_ikke)
 
 
-def vis_perioder(perioder: list[Periode], venter: dict[str, list[str]]) -> None:
+def vis_medregnet(
+    fil: str, venter: dict[str, list[str]], avklaringer: dict[str, Avklaring]
+) -> str:
+    if fil in avklaringer:
+        return "Ja, avklart" if avklaringer[fil].medregn else "Nei, avklart"
+    return "Venter" if fil in venter else "Ja"
+
+
+def vis_perioder(
+    perioder: list[Periode],
+    venter: dict[str, list[str]],
+    avklaringer: dict[str, Avklaring],
+) -> None:
     st.subheader("Perioder")
     if not perioder:
         st.write("Ingen perioder ble funnet.")
@@ -228,7 +252,7 @@ def vis_perioder(perioder: list[Periode], venter: dict[str, list[str]]) -> None:
             "Start": vis_dato(p.start),
             "Slutt": vis_dato(p.slutt),
             "Stillingsprosent": vis_prosent(p.stillingsprosent),
-            "Medregnet": "Venter" if p.fil in venter else "Ja",
+            "Medregnet": vis_medregnet(p.fil, venter, avklaringer),
         }
         for p in perioder
     ]
@@ -333,6 +357,62 @@ def vis_dokumenter(
                     st.write("Ingen felt er hentet ut. Se flaggene.")
 
 
+def skjema_for_avklaring(
+    grunnlag: Beslutningsgrunnlag, fil: str, nokkel: str
+) -> Avklaring | None:
+    """Valgene for ett dokument. None til avklaringen er gyldig."""
+    valg = st.radio(
+        f"Avklaring for {fil}",
+        [IKKE_AVKLART, MEDREGN, IKKE_MEDREGN],
+        key=f"avklaring {fil} {nokkel}",
+        horizontal=True,
+    )
+    if valg == IKKE_AVKLART:
+        return None
+    datoer = {}
+    if valg == MEDREGN:
+        for navn in finn_manglende_datoer(felt_for(grunnlag, fil)):
+            datoer[navn] = st.date_input(
+                f"{navn.capitalize()} for {fil}",
+                value=None,
+                min_value=date(1950, 1, 1),
+                format="DD.MM.YYYY",
+                key=f"{navn} {fil} {nokkel}",
+            )
+    begrunnelse = st.text_area(
+        f"Begrunnelse for {fil} (må fylles ut)", key=f"hvorfor {fil} {nokkel}"
+    ).strip()
+    avklaring = Avklaring(
+        medregn=valg == MEDREGN,
+        startdato=datoer.get("startdato"),
+        sluttdato=datoer.get("sluttdato"),
+        begrunnelse=begrunnelse,
+    )
+    feil = finn_avklaringsfeil(grunnlag, fil, avklaring)
+    for melding in feil:
+        st.markdown(f"⚠️ {melding[0].upper()}{melding[1:]}")
+    return None if feil else avklaring
+
+
+def vis_avklaringer(
+    grunnlag: Beslutningsgrunnlag, nokkel: str
+) -> dict[str, Avklaring]:
+    """Skjema for hvert dokument som venter. Gir de gyldige avklaringene."""
+    avklaringer, vist = {}, set()
+    if grunnlag.venter:
+        st.subheader("Avklaring")
+    # En avklaring kan gi ny motstrid, så listen hentes på nytt til alle er vist.
+    while nye := sorted(
+        (aarsaker := avklar(grunnlag, avklaringer).venter).keys() - vist
+    ):
+        for fil in nye:
+            st.markdown(f"**{fil}** venter: {', '.join(aarsaker[fil])}")
+            if avklaring := skjema_for_avklaring(grunnlag, fil, nokkel):
+                avklaringer[fil] = avklaring
+            vist.add(fil)
+    return avklaringer
+
+
 def sjekk_krav(beslutning: str | None, nokkel: str) -> bool:
     """Viser det beslutningen krever, og sier om kravet er oppfylt."""
     if beslutning is None:
@@ -359,23 +439,39 @@ def velg_egen_beregning(forslag: int, nokkel: str) -> int:
     return aar * 12 + rest
 
 
-def lag_godkjenningsmelding(egne: int, forslag: int) -> str:
+def lag_godkjenningsmelding(egne: int, forslag: int, begrunnelse: str) -> str:
     melding = f"✅ Godkjent: {vis_varighet(egne)}, satt av saksbehandler."
     if egne != forslag:
         melding += f" Systemets forslag var {vis_varighet(forslag)}."
-    return melding
+    return f"{melding}\n\nBegrunnelse: {begrunnelse}"
 
 
-def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
+def lag_beslutningsmelding(
+    person: str, beslutning: str, avklaringer: dict[str, Avklaring]
+) -> str:
+    melding = f"✅ Beslutning for {person}: {beslutning}"
+    if beslutning != GODKJENN or not avklaringer:
+        return melding
+    linjer = [
+        f"- {fil} ({'medregnet' if a.medregn else 'ikke medregnet'}): {a.begrunnelse}"
+        for fil, a in sorted(avklaringer.items())
+    ]
+    return "\n".join([melding, "", "Avklaringer:", "", *linjer])
+
+
+def vis_beslutning(
+    grunnlag: Beslutningsgrunnlag,
+    avklaringer: dict[str, Avklaring],
+    nokkel: str,
+) -> None:
     """Lar saksbehandleren velge. En ny nokkel nullstiller valgene."""
     st.subheader("Beslutning")
     valg = [GODKJENN, EGEN_BEREGNING, BE_OM_MER, AVVIS]
     if grunnlag.venter:
         valg.remove(GODKJENN)
         st.markdown(
-            "⚠️ Forslaget er foreløpig og kan ikke godkjennes som det er. "
-            "Godkjenn med egen beregning, be om mer dokumentasjon, "
-            "eller avvis med begrunnelse."
+            "⚠️ Forslaget er foreløpig. Avklar dokumentene over, "
+            "eller godkjenn med egen beregning."
         )
     beslutning = st.radio(
         "Velg beslutning", valg, index=None, key=f"beslutning {nokkel}"
@@ -385,14 +481,16 @@ def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
     oppfylt = sjekk_krav(beslutning, nokkel)
     if st.button("Lagre beslutning", disabled=not oppfylt, key=f"lagre {nokkel}"):
         if beslutning == EGEN_BEREGNING:
-            st.success(lag_godkjenningsmelding(egne, grunnlag.maaneder))
+            begrunnelse = st.session_state[f"begrunnelse {nokkel}"].strip()
+            melding = lag_godkjenningsmelding(egne, grunnlag.maaneder, begrunnelse)
         else:
-            st.success(f"✅ Beslutning for {grunnlag.person}: {beslutning}")
+            melding = lag_beslutningsmelding(grunnlag.person, beslutning, avklaringer)
+        st.success(melding)
 
 
 def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
     st.write(f"Fødselsdato: {vis_dato(fodselsdato)}")
-    filer, egenerklaeringer = velg_filer(person)
+    valg, filer, egenerklaeringer = velg_filer(person)
     bruk_ki = st.toggle("Bruk KI", value=True)
     if not filer:
         st.info(
@@ -402,18 +500,28 @@ def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
         return
     grunnlag = behandle(person, fodselsdato, filer, bruk_ki, egenerklaeringer)
 
+    # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
+    filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
+    nokkel = f"{person} {valg} {filid} {bruk_ki}"
+
     st.divider()
-    vis_forslag(grunnlag)
-    st.divider()
-    vis_perioder(grunnlag.perioder, grunnlag.venter)
-    st.divider()
-    vis_flagg(grunnlag.flagg)
+    # Fylles til slutt, fordi avklaringene lenger ned endrer forslaget.
+    oversikt = st.container()
     st.divider()
     vis_dokumenter(filer, grunnlag, egenerklaeringer)
     st.divider()
-    # Opplastede filer har en unik id, så en ny fil med samme navn må vurderes på nytt.
-    filid = [getattr(kilde, "file_id", navn) for navn, kilde in filer]
-    vis_beslutning(grunnlag, f"{person} {filid} {bruk_ki}")
+    avklaringer = vis_avklaringer(grunnlag, nokkel)
+    avklart = avklar(grunnlag, avklaringer)
+    with oversikt:
+        vis_forslag(avklart)
+        st.divider()
+        vis_perioder(avklart.perioder, avklart.venter, avklaringer)
+        st.divider()
+        vis_flagg(avklart.flagg)
+    if grunnlag.venter:
+        st.divider()
+    # En endret avklaring gir et nytt forslag, så beslutningen nullstilles.
+    vis_beslutning(avklart, avklaringer, f"{nokkel} {avklaringer}")
 
 
 def velg_bruker(personer: list[str]) -> str:

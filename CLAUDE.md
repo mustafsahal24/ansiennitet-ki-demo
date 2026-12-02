@@ -45,7 +45,7 @@ ansiennitet-ki-demo/
   ansiennitet/
     __init__.py
     models.py             # datatyper: Felt, Periode, Egenerklaering, InnsendtFil,
-                          # Flagg, Beslutningsgrunnlag
+                          # Flagg, Avklaring, Beslutningsgrunnlag
     lesing.py             # henter tekst fra PDF
     uthenting.py          # finner feltene (vanlig kode eller Foundry)
     regler.py             # validerer, regner og flagger

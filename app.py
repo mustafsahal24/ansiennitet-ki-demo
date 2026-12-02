@@ -26,9 +26,9 @@ from ansiennitet.pipeline import (
 from ansiennitet.regler import TERSKEL, finn_mangler, tolk_dato
 
 SAKSBEHANDLER = "Saksbehandler"
-TESTFILER = "Bruk testattestene til personen"
+TESTFILER = "Testattester"
 INNSENDT = "Innsendt av den ansatte"
-EGNE_FILER = "Last opp egne filer"
+EGNE_FILER = "Last opp filer"
 FILTYPER = ["pdf", "jpg", "png"]
 GODKJENN = "Godkjenn forslaget"
 BE_OM_MER = "Be om mer dokumentasjon"
@@ -97,7 +97,11 @@ def vis_kvittering(
 
 
 def vis_ansattside(person: str, fodselsdato: date) -> None:
-    st.header(f"Innsending for {person}")
+    st.header("Mine attester")
+    st.write(
+        "Last opp attestene dine og fyll inn arbeidsgiver, startdato og sluttdato "
+        "for hver av dem. La sluttdato stå tom hvis du fortsatt jobber der."
+    )
     opplastet = st.file_uploader(
         "Last opp attester (PDF eller bilde)",
         type=FILTYPER,
@@ -109,8 +113,6 @@ def vis_ansattside(person: str, fodselsdato: date) -> None:
     if like_navn:
         st.markdown("⚠️ To filer har samme navn. Fjern eller gi nytt navn til én.")
     klar = bool(skjemaer) and all(skjemaer) and not like_navn
-    if opplastet and not klar:
-        st.write("Fyll ut arbeidsgiver og startdato for hver fil.")
     innsendinger = st.session_state.setdefault("innsendinger", {})
     if st.button("Send inn", disabled=not klar):
         innsendinger[person] = skjemaer
@@ -122,7 +124,7 @@ def velg_filer(
     person: str,
 ) -> tuple[list[tuple[str, object]], dict[str, Egenerklaering]]:
     """Dokumentene saksbehandleren velger, og egenerklæringene som hører til."""
-    valg = st.radio("Velg dokumenter", [TESTFILER, INNSENDT, EGNE_FILER])
+    valg = st.radio("Dokumenter", [TESTFILER, INNSENDT, EGNE_FILER])
     if valg == TESTFILER:
         return finn_testattester(person), les_testerklaeringer()
     if valg == INNSENDT:
@@ -316,9 +318,9 @@ def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
 
 
 def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
-    st.write(f"Fødselsdato: {vis_dato(fodselsdato)} (fra HR-systemet)")
+    st.write(f"Fødselsdato: {vis_dato(fodselsdato)}")
     filer, egenerklaeringer = velg_filer(person)
-    bruk_ki = st.toggle("Bruk KI (Foundry)", value=True)
+    bruk_ki = st.toggle("Bruk KI", value=True)
     if not filer:
         st.info(
             f"Ingen filer for {person}. "
@@ -343,25 +345,13 @@ def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:
 
 def velg_bruker(personer: list[str]) -> str:
     """Demoinnlogging i sidemenyen. Gir navnet på en ansatt, eller saksbehandler."""
-    bruker = st.sidebar.selectbox(
-        "Logget inn som (demo)",
-        [*personer, SAKSBEHANDLER],
-        format_func=lambda valg: valg
-        if valg == SAKSBEHANDLER
-        else f"{valg} (ansatt)",
-    )
-    st.sidebar.write(
-        "I drift logger brukeren inn med kommunens innlogging. "
-        "Ansatte ser bare sin egen sak."
-    )
-    return bruker
+    return st.sidebar.selectbox("Logget inn som", [*personer, SAKSBEHANDLER])
 
 
 def main() -> None:
-    tittel = "Beregning av lønnsansiennitet"
+    tittel = "Ansiennitetsportalen"
     st.set_page_config(page_title=tittel, layout="wide")
     st.title(tittel)
-    st.write("Systemet foreslår, saksbehandleren bestemmer.")
 
     fodselsdatoer = les_fodselsdatoer()
     bruker = velg_bruker(list(fodselsdatoer))
@@ -371,7 +361,7 @@ def main() -> None:
     else:
         vis_ansattside(bruker, fodselsdatoer[bruker])
     st.divider()
-    st.write("Demo med fiktive data. Ingen ekte personopplysninger.")
+    st.markdown(":small[Demo med fiktive data. Ingen ekte personopplysninger.]")
 
 
 main()

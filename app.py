@@ -34,6 +34,7 @@ FILTYPER = ["pdf", "jpg", "png"]
 GODKJENN = "Godkjenn forslaget"
 BE_OM_MER = "Be om mer dokumentasjon"
 AVVIS = "Avvis forslaget"
+EGEN_BEREGNING = "Godkjenn med egen beregning"
 
 
 def finn_skjemafeil(start_tekst: str, slutt_tekst: str) -> list[str]:
@@ -202,12 +203,15 @@ def vis_aarsaker(
         boks("  \n".join([f"**{tittel}**", *linjer]), icon=symbol)
 
 
+def vis_varighet(maaneder: int) -> str:
+    aar, rest = divmod(maaneder, 12)
+    return f"{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}"
+
+
 def vis_forslag(grunnlag: Beslutningsgrunnlag) -> None:
     st.subheader("Forslag til ansiennitet")
-    aar, rest = divmod(grunnlag.maaneder, 12)
-    forslag = f"{aar} år og {rest} {'måned' if rest == 1 else 'måneder'}"
     etikett = "Foreløpig ansiennitet" if grunnlag.venter else "Ansiennitet"
-    st.metric(etikett, forslag)
+    st.metric(etikett, vis_varighet(grunnlag.maaneder))
     vis_aarsaker(st.warning, "⚠️", "Venter på avklaring", grunnlag.venter)
     vis_aarsaker(st.info, "ℹ️", "Ikke medregnet", grunnlag.telles_ikke)
 
@@ -340,25 +344,50 @@ def sjekk_krav(beslutning: str | None, nokkel: str) -> bool:
     begrunnelse = st.text_area(
         "Begrunnelse (må fylles ut)", key=f"begrunnelse {nokkel}"
     )
-    return bool(begrunnelse.strip())
+    kontrollert = beslutning != EGEN_BEREGNING or st.checkbox(
+        "Jeg har kontrollert dokumentene og beregnet ansienniteten selv.",
+        key=f"egen vurdert {nokkel}",
+    )
+    return kontrollert and bool(begrunnelse.strip())
+
+
+def velg_egen_beregning(forslag: int, nokkel: str) -> int:
+    """År og måneder fra saksbehandleren, som antall måneder."""
+    forslag_aar, forslag_rest = divmod(forslag, 12)
+    aar = st.number_input("År", 0, 60, forslag_aar, key=f"aar {nokkel}")
+    rest = st.number_input("Måneder", 0, 11, forslag_rest, key=f"maaneder {nokkel}")
+    return aar * 12 + rest
+
+
+def lag_godkjenningsmelding(egne: int, forslag: int) -> str:
+    melding = f"✅ Godkjent: {vis_varighet(egne)}, satt av saksbehandler."
+    if egne != forslag:
+        melding += f" Systemets forslag var {vis_varighet(forslag)}."
+    return melding
 
 
 def vis_beslutning(grunnlag: Beslutningsgrunnlag, nokkel: str) -> None:
     """Lar saksbehandleren velge. En ny nokkel nullstiller valgene."""
     st.subheader("Beslutning")
-    valg = [GODKJENN, BE_OM_MER, AVVIS]
+    valg = [GODKJENN, EGEN_BEREGNING, BE_OM_MER, AVVIS]
     if grunnlag.venter:
         valg.remove(GODKJENN)
         st.markdown(
-            "⚠️ Kan ikke godkjennes før alle dokumenter er avklart. "
-            "Be om mer dokumentasjon, eller avvis med begrunnelse."
+            "⚠️ Forslaget er foreløpig og kan ikke godkjennes som det er. "
+            "Godkjenn med egen beregning, be om mer dokumentasjon, "
+            "eller avvis med begrunnelse."
         )
     beslutning = st.radio(
         "Velg beslutning", valg, index=None, key=f"beslutning {nokkel}"
     )
+    if beslutning == EGEN_BEREGNING:
+        egne = velg_egen_beregning(grunnlag.maaneder, nokkel)
     oppfylt = sjekk_krav(beslutning, nokkel)
     if st.button("Lagre beslutning", disabled=not oppfylt, key=f"lagre {nokkel}"):
-        st.success(f"✅ Beslutning for {grunnlag.person}: {beslutning}")
+        if beslutning == EGEN_BEREGNING:
+            st.success(lag_godkjenningsmelding(egne, grunnlag.maaneder))
+        else:
+            st.success(f"✅ Beslutning for {grunnlag.person}: {beslutning}")
 
 
 def vis_saksbehandlerside(person: str, fodselsdato: date) -> None:

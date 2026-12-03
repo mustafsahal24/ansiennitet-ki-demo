@@ -36,7 +36,7 @@ En usikker dato må også avklares før den telles. Ingen av testattestene har d
 
 ## Slik henger det sammen
 
-![Arkitektur: den ansatte laster opp, koden leser, KI tolker bare ved behov, koden kontrollerer og regner, og saksbehandleren bestemmer](docs/arkitektur.png)
+![Arkitektur: den ansatte laster opp, koden leser, KI tolker bare ved behov, koden kontrollerer og regner, og saksbehandleren bestemmer](arkitektur.png)
 
 | Steg | Hva som skjer |
 |---|---|
@@ -62,7 +62,7 @@ KI leser og foreslår, koden kontrollerer og regner, mennesket bestemmer.
 | Avklaring per dokument | Saksbehandleren ser hva som er avgjort og hvorfor | Bare overstyre totalen |
 | Ingen markering i dokumentet | Koordinatene fra KI var for upresise | Ramme rundt hver verdi |
 
-### Hva jeg lærte
+### Erfaringer
 
 Usikre datoer ble først flagget, men likevel talt med. Det er rettet: dokumentet venter nå til et menneske har tatt stilling til datoen.
 
